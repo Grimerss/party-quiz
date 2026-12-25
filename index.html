@@ -50,12 +50,11 @@
       min-height: 100%;
       font-family: var(--font-body);
       color: var(--text-main);
-      background:
-        radial-gradient(circle at 12% 18%, rgba(255, 93, 143, 0.22), transparent 36%),
-        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.22), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(255, 209, 102, 0.14), transparent 42%),
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(255, 93, 143, 0.2), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.2), transparent 38%),
         linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 100%);
-      background-attachment: fixed;
       overflow-x: hidden;
     }
 
@@ -67,17 +66,6 @@
     }
 
     .hidden { display: none !important; }
-
-    /* Decorative subtle background dots */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px);
-      background-size: 32px 32px;
-      pointer-events: none;
-      z-index: 0;
-    }
 
     #app {
       position: relative;
@@ -103,22 +91,20 @@
       gap: 6px;
       padding: 8px 14px;
       border-radius: 999px;
-      background: rgba(20, 26, 58, 0.82);
+      background: #171e45;
       border: 1px solid var(--border-soft);
       color: #fff;
       font-weight: 800;
       font-size: 14px;
-      backdrop-filter: blur(8px);
       transition: transform 0.15s ease, background 0.15s ease;
     }
 
-    .icon-pill:hover { transform: translateY(-1px); background: rgba(36, 45, 99, 0.95); }
+    .icon-pill:hover { transform: translateY(-1px); background: #242d63; }
     .icon-pill:active { transform: scale(0.96); }
 
     .sound-prompt {
       background: linear-gradient(135deg, #ff9f1c, #ff5d8f);
       border-color: transparent;
-      animation: pulseSoft 2s infinite;
     }
 
     /* ================= HOST (LAPTOP / TV) STYLES ================= */
@@ -206,11 +192,10 @@
     }
 
     .card {
-      background: rgba(31, 39, 86, 0.84);
+      background: #1f2756;
       border: 1.5px solid var(--border-soft);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-card);
-      backdrop-filter: blur(10px);
     }
 
     .qr-panel {
@@ -388,6 +373,9 @@
       align-items: center;
       text-align: center;
       gap: 8px;
+    }
+
+    .player-tile.just-joined {
       animation: bounceIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -532,10 +520,12 @@
     }
 
     .timer-bar-inner {
+      width: 100%;
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #38bdf8, #ffd166, #ff5d8f);
-      transition: width 0.35s linear;
+      transform-origin: left center;
+      transition: transform 0.35s linear;
     }
 
     .question-card {
@@ -1029,7 +1019,7 @@
 
     /* ================= PLAYER (PHONE CONTROLLER) STYLES ================= */
     .player-shell {
-      min-height: 100dvh;
+      min-height: 100vh;
       max-width: 520px;
       margin: 0 auto;
       padding: 16px 16px 24px;
@@ -1050,7 +1040,6 @@
       text-align: center;
       padding: 10px 14px;
       border-radius: 14px;
-      animation: pulseSoft 1.5s infinite;
     }
 
     .player-header-bar {
@@ -1455,10 +1444,9 @@
       right: 0;
       bottom: 0;
       z-index: 70;
-      background: rgba(15, 20, 48, 0.96);
+      background: #101533;
       border-top: 2px solid rgba(255, 209, 102, 0.55);
       padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-      backdrop-filter: blur(12px);
       box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.48);
     }
 
@@ -3131,6 +3119,7 @@
           const av = getAvatar(data.avatarId);
 
           let existing = state.players.find(p => p.id === pid);
+          let newlyJoinedId = null;
           if (existing) {
             existing.name = cleanName;
             existing.avatarId = av.id;
@@ -3152,13 +3141,19 @@
               lastCorrect: null
             };
             state.players.push(existing);
+            newlyJoinedId = pid;
             SFX.join();
           }
 
           conns.set(pid, conn);
           conn._playerId = pid;
-          renderHost();
-          broadcastState();
+          if (state.phase === 'lobby') {
+            updateLobbyPlayersDOM(newlyJoinedId);
+            broadcastState();
+          } else {
+            if (state.phase === 'question') updateHostStatusStrip();
+            sendStateToPlayer(existing);
+          }
           return;
         }
 
@@ -3192,7 +3187,7 @@
           if (['qa', 'photo', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
           if ([5, 10, 15].includes(Number(s.count))) state.settings.count = Number(s.count);
           if (typeof s.autoAdvance === 'boolean') state.settings.autoAdvance = s.autoAdvance;
-          renderHost();
+          updateLobbySettingsDOM();
           broadcastState();
           return;
         }
@@ -3230,7 +3225,7 @@
 
         peer.on('open', () => {
           state.peerStatus = 'ready';
-          renderHost();
+          updateHostConnStatusDOM();
         });
 
         peer.on('connection', (conn) => {
@@ -3241,7 +3236,7 @@
               const p = state.players.find(x => x.id === pid);
               if (p) {
                 p.connected = false;
-                renderHost();
+                if (state.phase === 'lobby') updateLobbyPlayersDOM(null);
               }
             }
           });
@@ -3255,10 +3250,11 @@
           if (err && err.type === 'unavailable-id') {
             state.roomCode = genRoomCode();
             try { peer.destroy(); } catch (e) {}
+            renderHost();
             setupPeer();
           } else {
             state.peerStatus = 'error';
-            renderHost();
+            updateHostConnStatusDOM();
             setTimeout(() => {
               if (peer && !peer.destroyed) {
                 try { peer.reconnect(); } catch (e) {}
@@ -3266,6 +3262,51 @@
             }, 3000);
           }
         });
+      }
+
+      function updateHostConnStatusDOM() {
+        const el = document.getElementById('host-conn-status');
+        if (!el) return;
+        const statusDot = state.peerStatus === 'ready' ? 'ok' : (state.peerStatus === 'error' ? 'err' : '');
+        const statusText = state.peerStatus === 'ready' ? t('peerReady') : (state.peerStatus === 'error' ? t('peerError') : t('peerConnecting'));
+        el.innerHTML = `<span class="dot ${statusDot}"></span><span>${esc(statusText)}</span>`;
+      }
+
+      function renderLobbyPlayersHtml(newlyJoinedId = null) {
+        if (state.players.length === 0) {
+          return `<div class="empty-lobby">
+            <div style="font-size:48px;margin-bottom:10px;">📱✨</div>
+            <div>${esc(t('waitingPlayers'))}</div>
+          </div>`;
+        }
+        return state.players.map(p => {
+          const av = getAvatar(p.avatarId);
+          return `
+            <div class="player-tile ${p.isVip ? 'vip' : ''} ${p.connected ? '' : 'offline'} ${p.id === newlyJoinedId ? 'just-joined' : ''}">
+              ${p.isVip ? `<div class="vip-crown">${esc(t('vipBadge'))}</div>` : ''}
+              <div class="avatar-circle" style="border: 3px solid ${av.color};">${av.svg}</div>
+              <div class="player-tile-name">${esc(p.name)}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function updateLobbyPlayersDOM(newlyJoinedId = null) {
+        const grid = document.getElementById('lobby-players-grid');
+        const badge = document.getElementById('lobby-player-count');
+        if (grid) grid.innerHTML = renderLobbyPlayersHtml(newlyJoinedId);
+        if (badge) badge.textContent = String(state.players.length);
+      }
+
+      function renderLobbySettingsHtml() {
+        return `
+          <div class="setting-chip">${esc(t('modeLabel'))}: <span>${esc(modeLabel(state.settings.mode))}</span></div>
+          <div class="setting-chip">${esc(t('questionsCountLabel'))}: <span>${state.settings.count}</span></div>
+          <div class="setting-chip">${esc(t('autoAdvanceLabel'))}: <span>${esc(state.settings.autoAdvance ? t('autoAdvanceOn') : t('autoAdvanceOff'))}</span></div>`;
+      }
+
+      function updateLobbySettingsDOM() {
+        const bar = document.getElementById('lobby-settings-bar');
+        if (bar) bar.innerHTML = renderLobbySettingsHtml();
       }
 
       function updateTimerDOM() {
@@ -3276,7 +3317,7 @@
           circle.classList.toggle('urgent', state.timeLeft <= 5);
         }
         if (bar) {
-          bar.style.width = `${(state.timeLeft / 20) * 100}%`;
+          bar.style.transform = `scaleX(${Math.max(0, state.timeLeft / 20)})`;
         }
       }
 
@@ -3326,20 +3367,7 @@
           const statusDot = state.peerStatus === 'ready' ? 'ok' : (state.peerStatus === 'error' ? 'err' : '');
           const statusText = state.peerStatus === 'ready' ? t('peerReady') : (state.peerStatus === 'error' ? t('peerError') : t('peerConnecting'));
 
-          const playersHtml = state.players.length === 0
-            ? `<div class="empty-lobby">
-                 <div style="font-size:48px;margin-bottom:10px;">📱✨</div>
-                 <div>${esc(t('waitingPlayers'))}</div>
-               </div>`
-            : state.players.map(p => {
-                const av = getAvatar(p.avatarId);
-                return `
-                  <div class="player-tile ${p.isVip ? 'vip' : ''} ${p.connected ? '' : 'offline'}">
-                    ${p.isVip ? `<div class="vip-crown">${esc(t('vipBadge'))}</div>` : ''}
-                    <div class="avatar-circle" style="border: 3px solid ${av.color};">${av.svg}</div>
-                    <div class="player-tile-name">${esc(p.name)}</div>
-                  </div>`;
-              }).join('');
+          const playersHtml = renderLobbyPlayersHtml(null);
 
           bodyHtml = `
             <div class="lobby-grid">
@@ -3352,7 +3380,7 @@
                 <div>
                   <p class="join-hint">${esc(t('scanHint'))}</p>
                   ${isFileProto ? `<div class="file-warning">⚠️ ${esc(t('fileProtoWarning'))}</div>` : ''}
-                  <div class="conn-status">
+                  <div id="host-conn-status" class="conn-status">
                     <span class="dot ${statusDot}"></span>
                     <span>${esc(statusText)}</span>
                   </div>
@@ -3364,15 +3392,13 @@
                   <div class="players-panel-top">
                     <h2 class="panel-heading">
                       ${esc(t('playersTitle'))}
-                      <span class="count-badge">${state.players.length}</span>
+                      <span id="lobby-player-count" class="count-badge">${state.players.length}</span>
                     </h2>
-                    <div class="lobby-settings-bar">
-                      <div class="setting-chip">${esc(t('modeLabel'))}: <span>${esc(modeLabel(state.settings.mode))}</span></div>
-                      <div class="setting-chip">${esc(t('questionsCountLabel'))}: <span>${state.settings.count}</span></div>
-                      <div class="setting-chip">${esc(t('autoAdvanceLabel'))}: <span>${esc(state.settings.autoAdvance ? t('autoAdvanceOn') : t('autoAdvanceOff'))}</span></div>
+                    <div id="lobby-settings-bar" class="lobby-settings-bar">
+                      ${renderLobbySettingsHtml()}
                     </div>
                   </div>
-                  <div class="lobby-players-grid">${playersHtml}</div>
+                  <div id="lobby-players-grid" class="lobby-players-grid">${playersHtml}</div>
                 </div>
 
                 <div class="lobby-footer-note">
@@ -3429,7 +3455,7 @@
               </div>
 
               <div class="timer-bar-outer">
-                <div id="host-timer-bar" class="timer-bar-inner" style="width:${isReveal ? 0 : (state.timeLeft / 20) * 100}%"></div>
+                <div id="host-timer-bar" class="timer-bar-inner" style="transform:scaleX(${isReveal ? 0 : Math.max(0, state.timeLeft / 20)})"></div>
               </div>
 
               <div class="card question-card">
@@ -3597,10 +3623,10 @@
           g.me.lastChoice,
           g.me.isVip,
           g.me.score,
-          g.playersCount,
-          g.settings.mode,
-          g.settings.count,
-          g.settings.autoAdvance,
+          g.phase === 'lobby' ? g.playersCount : 0,
+          g.phase === 'lobby' ? g.settings.mode : '',
+          g.phase === 'lobby' ? g.settings.count : 0,
+          g.phase === 'lobby' ? g.settings.autoAdvance : false,
           pState.reconnecting,
           pState.confirmLobbyExit
         ].join('|');
