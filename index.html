@@ -1385,6 +1385,122 @@
       box-shadow: none;
     }
 
+    /* ================= BONUS MINI-GAMES ================= */
+    .bonus-stage {
+      flex: 1;
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .bonus-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: center;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffd166, #ff5d8f);
+      color: #1c1000;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .bonus-big-signal {
+      padding: 36px 24px;
+      border-radius: 24px;
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 62px);
+      font-weight: 900;
+      text-align: center;
+      border: 4px solid rgba(255,255,255,0.22);
+    }
+
+    .bonus-big-signal.wait {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #fff;
+    }
+
+    .bonus-big-signal.go {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(34, 197, 94, 0.65);
+    }
+
+    .bonus-tap-btn {
+      width: 100%;
+      min-height: 210px;
+      border-radius: 28px;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .bonus-tap-btn.tap-go {
+      background: linear-gradient(135deg, #ff5d8f, #ff9f1c);
+      box-shadow: 0 10px 0 #b8325d, 0 14px 32px rgba(255, 93, 143, 0.45);
+    }
+
+    .bonus-tap-btn.tap-go:active {
+      transform: translateY(6px) scale(0.98);
+      box-shadow: 0 4px 0 #b8325d;
+    }
+
+    .bonus-tap-btn.reflex-wait {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      box-shadow: 0 10px 0 #7f1d1d;
+    }
+
+    .bonus-tap-btn.reflex-go {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 10px 0 #14532d, 0 0 36px rgba(34, 197, 94, 0.55);
+    }
+
+    .bonus-tap-btn.locked {
+      background: rgba(255,255,255,0.12);
+      box-shadow: none;
+      color: #cbd5e1;
+    }
+
+    .bonus-results-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .bonus-res-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.09);
+      border: 2px solid rgba(255,255,255,0.14);
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .bonus-res-card.winner {
+      border-color: var(--accent-gold);
+      background: rgba(255, 209, 102, 0.22);
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.35);
+    }
+
     @media (max-width: 640px) {
       .order-reveal-list { grid-template-columns: 1fr; }
     }
@@ -1766,6 +1882,21 @@
         orderSubmitBtn: 'ПІДТВЕРДИТИ ✓',
         orderMatchedPart: 'Збіглося {m} із 4',
         orderWinnersLabel: 'Вгадали точно:',
+        /* Bonus mini-games */
+        bonusBadge: '⚡ БОНУС-РАУНД (+1 БАЛ)',
+        bonusTapTitle: 'Хто швидше натисне!',
+        bonusTapSub: 'Готуй палець — за 7 секунд натисни кнопку якомога більше разів!',
+        bonusTapBtn: 'ТИСНИ ШВИДШЕ! 🔥',
+        bonusTapGetReady: 'Приготуйся… {sec}',
+        bonusReflexTitle: 'Натисни вчасно!',
+        bonusReflexSub: 'Дочекайся ЗЕЛЕНОГО екрана і натисни першим! Рано = фальстарт!',
+        bonusReflexWait: '🔴 ЧЕКАЙ ЗЕЛЕНОГО…',
+        bonusReflexGo: '🟢 ТИСНИ ЗАРАЗ!!',
+        bonusFalseStart: '❌ ФАЛЬСТАРТ!',
+        bonusReactionDone: '⚡ Твій час: {ms} мс!',
+        bonusWinnerLine: '🏆 Переможець бонусу (+1 бал): {names}',
+        bonusNoWinner: '😅 Ніхто не встиг — бонус без балів!',
+        vipContinueAfterBonus: '➡️ Продовжити гру',
         questionsCountLabel: 'Питань',
         timerSettingLabel: 'Таймер',
         timerOffShort: '∞ Без',
@@ -3383,7 +3514,10 @@
         currentIndex: 0,
         timeLeft: 20,
         autoNextLeft: 0,
-        progressAnimated: false
+        progressAnimated: false,
+        bonusCount: 0,
+        bonusDoneForIndex: {},
+        bonus: null // { kind: 'tap'|'reflex', stage: 'intro'|'active'|'result', countdown, timeLeft, results: {}, winnerIds: [] }
       };
 
       const conns = new Map(); // playerId -> DataConnection
@@ -3392,6 +3526,8 @@
       let revealToProgressTimer = null;
       let autoAdvanceTimer = null;
       let autoCloseTimer = null;
+      let bonusTimer = null;
+      let bonusSubTimer = null;
       let lastVipActionAt = 0;
 
       function clearTimers() {
@@ -3399,6 +3535,8 @@
         if (revealToProgressTimer) { clearTimeout(revealToProgressTimer); revealToProgressTimer = null; }
         if (autoAdvanceTimer) { clearInterval(autoAdvanceTimer); autoAdvanceTimer = null; }
         if (autoCloseTimer) { clearTimeout(autoCloseTimer); autoCloseTimer = null; }
+        if (bonusTimer) { clearInterval(bonusTimer); bonusTimer = null; }
+        if (bonusSubTimer) { clearTimeout(bonusSubTimer); bonusSubTimer = null; }
       }
 
       let vipGraceTimer = null;
@@ -3596,6 +3734,18 @@
             correct: state.phase === 'reveal' && q.type !== 'order' ? q.correct : null,
             correctOrder: state.phase === 'reveal' && q.type === 'order' ? q.correctOrder : null,
             fact: state.phase === 'reveal' ? q.fact : null
+          } : null,
+          bonus: state.phase === 'bonus' && state.bonus ? {
+            kind: state.bonus.kind,
+            stage: state.bonus.stage,
+            countdown: state.bonus.countdown,
+            timeLeft: state.bonus.timeLeft,
+            myResult: state.bonus.results[player.id] || null,
+            isWinner: state.bonus.winnerIds.includes(player.id),
+            winnerNames: state.bonus.winnerIds.map(id => {
+              const pl = state.players.find(x => x.id === id);
+              return pl ? pl.name : '';
+            }).filter(Boolean)
           } : null
         };
       }
@@ -3749,8 +3899,147 @@
         }
       }
 
+      function startBonusRound() {
+        clearTimers();
+        const kind = state.bonusCount % 2 === 0 ? 'tap' : 'reflex';
+        state.bonusCount += 1;
+        state.phase = 'bonus';
+        state.bonus = {
+          kind,
+          stage: 'intro',
+          countdown: 3,
+          timeLeft: 7,
+          results: {},
+          winnerIds: []
+        };
+        for (const p of state.players) {
+          state.bonus.results[p.id] = { taps: 0, reactionMs: null, falseStart: false };
+        }
+        SFX.start();
+        renderHost();
+        broadcastState();
+
+        if (kind === 'tap') {
+          bonusTimer = setInterval(() => {
+            if (!state.bonus || state.phase !== 'bonus') return;
+            state.bonus.countdown -= 1;
+            if (state.bonus.countdown > 0) {
+              SFX.tick(false);
+              const cd = document.getElementById('bonus-countdown-text');
+              if (cd) cd.textContent = t('bonusTapGetReady', { sec: state.bonus.countdown });
+              broadcastState();
+            } else {
+              clearInterval(bonusTimer);
+              bonusTimer = null;
+              state.bonus.stage = 'active';
+              state.bonus.timeLeft = 7;
+              SFX.correct();
+              renderHost();
+              broadcastState();
+
+              bonusTimer = setInterval(() => {
+                if (!state.bonus || state.phase !== 'bonus') return;
+                state.bonus.timeLeft = Math.max(0, state.bonus.timeLeft - 1);
+                if (state.bonus.timeLeft > 0 && state.bonus.timeLeft <= 3) SFX.tick(true);
+                const tl = document.getElementById('bonus-time-left');
+                if (tl) tl.textContent = String(state.bonus.timeLeft);
+                broadcastState();
+                if (state.bonus.timeLeft <= 0) {
+                  clearInterval(bonusTimer);
+                  bonusTimer = null;
+                  // Wait 450ms for final tap packets from phones before crowning winner
+                  bonusSubTimer = setTimeout(() => finishBonusRound(), 450);
+                }
+              }, 1000);
+            }
+          }, 1000);
+        } else {
+          // Reflex Green Light: random suspense delay 2.5s - 5.5s
+          const delayMs = 2500 + Math.floor(Math.random() * 3000);
+          bonusSubTimer = setTimeout(() => {
+            if (!state.bonus || state.phase !== 'bonus') return;
+            state.bonus.stage = 'active';
+            SFX.correct();
+            renderHost();
+            broadcastState();
+
+            // Close automatically 4.5s after green if someone didn't tap
+            bonusSubTimer = setTimeout(() => finishBonusRound(), 4500);
+          }, delayMs);
+        }
+      }
+
+      function updateBonusTapLiveDOM() {
+        if (!state.bonus || state.phase !== 'bonus' || state.bonus.kind !== 'tap') return;
+        const maxTaps = Math.max(15, ...state.players.map(p => (state.bonus.results[p.id] && state.bonus.results[p.id].taps) || 0));
+        for (const p of state.players) {
+          const taps = (state.bonus.results[p.id] && state.bonus.results[p.id].taps) || 0;
+          const fill = document.getElementById(`bonus-fill-${p.id}`);
+          const scoreEl = document.getElementById(`bonus-score-${p.id}`);
+          if (fill) fill.style.width = `calc(34px + ${Math.min(100, (taps / maxTaps) * 100)}%)`;
+          if (scoreEl) scoreEl.textContent = String(taps);
+        }
+      }
+
+      function finishBonusRound() {
+        if (state.phase !== 'bonus' || !state.bonus || state.bonus.stage === 'result') return;
+        clearTimers();
+        state.bonus.stage = 'result';
+        const winners = [];
+
+        if (state.bonus.kind === 'tap') {
+          let best = 0;
+          for (const p of state.players) {
+            const taps = (state.bonus.results[p.id] && state.bonus.results[p.id].taps) || 0;
+            if (taps > best) best = taps;
+          }
+          if (best > 0) {
+            for (const p of state.players) {
+              const taps = (state.bonus.results[p.id] && state.bonus.results[p.id].taps) || 0;
+              if (taps === best) winners.push(p.id);
+            }
+          }
+        } else {
+          let bestMs = Infinity;
+          for (const p of state.players) {
+            const r = state.bonus.results[p.id];
+            if (r && !r.falseStart && typeof r.reactionMs === 'number' && r.reactionMs > 0 && r.reactionMs < bestMs) {
+              bestMs = r.reactionMs;
+            }
+          }
+          if (bestMs < Infinity) {
+            for (const p of state.players) {
+              const r = state.bonus.results[p.id];
+              if (r && !r.falseStart && r.reactionMs === bestMs) winners.push(p.id);
+            }
+          }
+        }
+
+        state.bonus.winnerIds = winners;
+        for (const wid of winners) {
+          const p = state.players.find(x => x.id === wid);
+          if (p) {
+            p.score += 1;
+            p.prevScore = p.score;
+          }
+        }
+        if (winners.length) SFX.fanfare();
+        else SFX.wrong();
+        renderHost();
+        broadcastState();
+      }
+
       function advanceAfterProgress() {
         clearTimers();
+        if (
+          state.phase === 'progress' &&
+          (state.currentIndex + 1) % 5 === 0 &&
+          !state.bonusDoneForIndex[state.currentIndex]
+        ) {
+          state.bonusDoneForIndex[state.currentIndex] = true;
+          startBonusRound();
+          return;
+        }
         if (state.currentIndex + 1 < state.deck.length) {
           startQuestion(state.currentIndex + 1);
         } else {
@@ -3773,6 +4062,9 @@
         state.phase = 'lobby';
         state.deck = [];
         state.currentIndex = 0;
+        state.bonusCount = 0;
+        state.bonusDoneForIndex = {};
+        state.bonus = null;
         // Drop players who left, keep VIP valid
         state.players = state.players.filter(p => {
           if (!p.connected) { conns.delete(p.id); return false; }
@@ -3889,12 +4181,52 @@
           return;
         }
 
+        if (data.type === 'bonus_tap' && state.phase === 'bonus' && state.bonus && state.bonus.kind === 'tap' && state.bonus.stage !== 'result') {
+          const count = Math.max(0, Math.min(300, Number(data.count) || 0));
+          if (!state.bonus.results[player.id]) state.bonus.results[player.id] = { taps: 0, reactionMs: null, falseStart: false };
+          if (count > state.bonus.results[player.id].taps) {
+            state.bonus.results[player.id].taps = count;
+            updateBonusTapLiveDOM();
+          }
+          return;
+        }
+
+        if (data.type === 'bonus_reflex' && state.phase === 'bonus' && state.bonus && state.bonus.kind === 'reflex' && state.bonus.stage !== 'result') {
+          if (!state.bonus.results[player.id]) state.bonus.results[player.id] = { taps: 0, reactionMs: null, falseStart: false };
+          const r = state.bonus.results[player.id];
+          if (r.falseStart || r.reactionMs !== null) return;
+          if (state.bonus.stage === 'intro' || data.falseStart) {
+            r.falseStart = true;
+            SFX.wrong();
+          } else {
+            r.reactionMs = Math.max(30, Math.min(5000, Math.round(Number(data.reactionMs) || 500)));
+            SFX.click();
+          }
+          sendStateToPlayer(player);
+          // If all connected players have either reacted or false-started during active stage, finish!
+          const active = state.players.filter(p => p.connected);
+          if (
+            state.bonus.stage === 'active' &&
+            active.length > 0 &&
+            active.every(p => {
+              const pr = state.bonus.results[p.id];
+              return pr && (pr.falseStart || pr.reactionMs !== null);
+            })
+          ) {
+            setTimeout(() => finishBonusRound(), 350);
+          }
+          return;
+        }
+
         if (data.type === 'vip_action' && player.isVip) {
           const now = Date.now();
           if (now - lastVipActionAt < 500) return;
           lastVipActionAt = now;
           if (data.action === 'start' && state.phase === 'lobby') {
             state.deck = buildDeck();
+            state.bonusCount = 0;
+            state.bonusDoneForIndex = {};
+            state.bonus = null;
             for (const p of state.players) {
               p.score = 0;
               p.prevScore = 0;
@@ -3906,6 +4238,8 @@
             if (state.phase === 'reveal') {
               showProgressTrack();
             } else if (state.phase === 'progress') {
+              advanceAfterProgress();
+            } else if (state.phase === 'bonus' && state.bonus && state.bonus.stage === 'result') {
               advanceAfterProgress();
             }
           } else if (data.action === 'to_lobby' || data.action === 'play_again') {
@@ -4253,6 +4587,86 @@
               <div class="track-board">${rowsHtml}</div>
               <div id="progress-hint-text" class="progress-hint-bar">${esc(hintText)}</div>
             </div>`;
+        } else if (state.phase === 'bonus' && state.bonus) {
+          const b = state.bonus;
+          const isTap = b.kind === 'tap';
+          let bonusInnerHtml = '';
+
+          if (b.stage === 'result') {
+            const winNames = b.winnerIds.map(id => {
+              const pl = state.players.find(x => x.id === id);
+              return pl ? pl.name : '';
+            }).filter(Boolean).join(', ');
+            const cardsHtml = state.players.slice().sort((a, c) => {
+              const ra = b.results[a.id] || {};
+              const rc = b.results[c.id] || {};
+              if (isTap) return (rc.taps || 0) - (ra.taps || 0);
+              const va = !ra.falseStart && typeof ra.reactionMs === 'number' ? ra.reactionMs : 99999;
+              const vc = !rc.falseStart && typeof rc.reactionMs === 'number' ? rc.reactionMs : 99999;
+              return va - vc;
+            }).map(p => {
+              const av = getAvatar(p.avatarId);
+              const r = b.results[p.id] || {};
+              const isW = b.winnerIds.includes(p.id);
+              const valLabel = isTap
+                ? `${r.taps || 0} 👆`
+                : (r.falseStart ? '❌ Фальстарт' : (typeof r.reactionMs === 'number' ? `${r.reactionMs} мс` : '—'));
+              return `
+                <div class="bonus-res-card ${isW ? 'winner' : ''}">
+                  <div class="status-avatar-mini">${av.svg}</div>
+                  <span>${isW ? '🏆 ' : ''}${esc(p.name)}</span>
+                  <span style="color:var(--accent-gold);">${esc(valLabel)}</span>
+                </div>`;
+            }).join('');
+
+            bonusInnerHtml = `
+              <h1 class="progress-title">${winNames ? esc(t('bonusWinnerLine', { names: winNames })) : esc(t('bonusNoWinner'))}</h1>
+              <div class="bonus-results-grid">${cardsHtml}</div>
+              <div class="progress-hint-bar">${esc(t('progressWaitingVip'))}</div>`;
+          } else if (isTap) {
+            if (b.stage === 'intro') {
+              bonusInnerHtml = `
+                <h1 class="progress-title">👆 ${esc(t('bonusTapTitle'))}</h1>
+                <div class="progress-sub">${esc(t('bonusTapSub'))}</div>
+                <div id="bonus-countdown-text" class="bonus-big-signal wait">${esc(t('bonusTapGetReady', { sec: b.countdown }))}</div>`;
+            } else {
+              const maxTaps = Math.max(15, ...state.players.map(p => (b.results[p.id] && b.results[p.id].taps) || 0));
+              const rows = state.players.map(p => {
+                const av = getAvatar(p.avatarId);
+                const taps = (b.results[p.id] && b.results[p.id].taps) || 0;
+                return `
+                  <div class="track-row">
+                    <div class="track-name">${esc(p.name)}</div>
+                    <div class="track-lane">
+                      <div class="track-inner">
+                        <div id="bonus-fill-${p.id}" class="track-fill" style="width:calc(34px + ${Math.min(100, (taps / maxTaps) * 100)}%);background:${av.color};transition:width 0.18s linear;">
+                          <div class="track-avatar-rider" style="border-color:${av.color};">${av.svg}</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="bonus-score-${p.id}" class="track-score">${taps}</div>
+                  </div>`;
+              }).join('');
+              bonusInnerHtml = `
+                <div class="progress-header">
+                  <h1 class="progress-title">🔥 ${esc(t('bonusTapTitle'))}</h1>
+                  <div id="bonus-time-left" class="timer-circle urgent">${b.timeLeft}</div>
+                </div>
+                <div class="track-board">${rows}</div>`;
+            }
+          } else {
+            const isGo = b.stage === 'active';
+            bonusInnerHtml = `
+              <h1 class="progress-title">🎯 ${esc(t('bonusReflexTitle'))}</h1>
+              <div class="progress-sub">${esc(t('bonusReflexSub'))}</div>
+              <div class="bonus-big-signal ${isGo ? 'go' : 'wait'}">${esc(isGo ? t('bonusReflexGo') : t('bonusReflexWait'))}</div>`;
+          }
+
+          bodyHtml = `
+            <div class="card bonus-stage">
+              <div class="bonus-badge">${esc(t('bonusBadge'))}</div>
+              ${bonusInnerHtml}
+            </div>`;
         } else if (state.phase === 'finale') {
           const total = Math.max(1, state.deck.length);
           const ranked = getRankedPlayers();
@@ -4364,6 +4778,11 @@
         confirmLobbyExit: false,
         orderDraft: [],
         orderDraftKey: '',
+        bonusLocalTaps: 0,
+        bonusLastSentAt: 0,
+        bonusGreenAt: 0,
+        bonusReflexDone: false,
+        bonusReflexText: '',
         game: null // latest snapshot from host
       };
 
@@ -4392,6 +4811,8 @@
           g.phase === 'lobby' ? g.settings.count : 0,
           g.phase === 'lobby' ? g.settings.timerSeconds : 0,
           g.phase === 'lobby' ? g.settings.autoAdvance : false,
+          g.phase === 'bonus' && g.bonus ? `${g.bonus.kind}:${g.bonus.stage}:${g.bonus.isWinner}` : '',
+          pState.bonusReflexDone,
           pState.reconnecting,
           pState.confirmLobbyExit
         ].join('|');
@@ -4415,6 +4836,15 @@
         const autoTxt = document.getElementById('phone-auto-next-text');
         if (autoTxt && g.settings.autoAdvance) {
           autoTxt.textContent = t('progressAutoNext', { sec: g.autoNextLeft });
+        }
+        if (g.phase === 'bonus' && g.bonus) {
+          const bcd = document.getElementById('phone-bonus-countdown');
+          if (bcd && g.bonus.stage === 'intro') bcd.textContent = t('bonusTapGetReady', { sec: g.bonus.countdown });
+          const btl = document.getElementById('phone-bonus-timer');
+          if (btl && g.bonus.stage === 'active') btl.textContent = `⏱ ${g.bonus.timeLeft}с`;
+          if (g.bonus.kind === 'tap' && g.bonus.stage === 'active' && g.bonus.timeLeft === 0 && pState.bonusLocalTaps > 0) {
+            sendToHost({ type: 'bonus_tap', playerId: pState.playerId, count: pState.bonusLocalTaps });
+          }
         }
       }
 
@@ -4565,6 +4995,7 @@
               clearTimeout(connectTimeout);
               if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
               const prevPhase = pState.game ? pState.game.phase : null;
+              const prevBonusStage = pState.game && pState.game.bonus ? pState.game.bonus.stage : null;
               pState.joined = true;
               pState.connecting = false;
               pState.connectStatus = '';
@@ -4577,9 +5008,33 @@
                   pState.orderDraft = [];
                   pState.orderDraftKey = `${msg.state.currentIndex}`;
                 }
+                if (msg.state.phase === 'bonus') {
+                  pState.bonusLocalTaps = 0;
+                  pState.bonusLastSentAt = 0;
+                  pState.bonusGreenAt = 0;
+                  pState.bonusReflexDone = false;
+                  pState.bonusReflexText = '';
+                }
                 if (msg.state.phase === 'reveal') {
                   if (msg.state.me.lastCorrect) SFX.correct();
                   else SFX.wrong();
+                }
+              }
+              if (msg.state.phase === 'bonus' && msg.state.bonus) {
+                if (prevBonusStage !== 'active' && msg.state.bonus.stage === 'active') {
+                  if (msg.state.bonus.kind === 'reflex') {
+                    pState.bonusGreenAt = performance.now();
+                    SFX.correct();
+                  } else {
+                    pState.bonusLocalTaps = 0;
+                    SFX.start();
+                  }
+                }
+                if (prevBonusStage === 'active' && msg.state.bonus.stage === 'result') {
+                  if (msg.state.bonus.kind === 'tap' && pState.bonusLocalTaps > 0) {
+                    sendToHost({ type: 'bonus_tap', playerId: pState.playerId, count: pState.bonusLocalTaps });
+                  }
+                  if (msg.state.bonus.isWinner) SFX.fanfare();
                 }
               }
               const nextKey = getPlayerRenderKey();
@@ -4677,6 +5132,11 @@
         } else if (g.phase === 'progress') {
           const isLast = Number(g.currentIndex) + 1 >= Number(g.totalQuestions);
           primaryBtn = `<button class="vip-btn go" data-vip-act="next">${esc(isLast ? t('vipShowResults') : t('vipNextQ'))}</button>`;
+        } else if (g.phase === 'bonus') {
+          if (g.bonus && g.bonus.stage === 'result') {
+            const isLast = Number(g.currentIndex) + 1 >= Number(g.totalQuestions);
+            primaryBtn = `<button class="vip-btn go" data-vip-act="next">${esc(isLast ? t('vipShowResults') : t('vipContinueAfterBonus'))}</button>`;
+          }
         } else if (g.phase === 'finale') {
           primaryBtn = `<button class="vip-btn go" data-vip-act="play_again">${esc(t('vipPlayAgain'))}</button>`;
         }
@@ -4928,6 +5388,59 @@
                 ${esc(g.settings.autoAdvance ? t('progressAutoNext', { sec: g.autoNextLeft }) : t('progressWaitingVip'))}
               </div>
             </div>`;
+        } else if (g.phase === 'bonus' && g.bonus) {
+          const b = g.bonus;
+          if (b.stage === 'result') {
+            const winText = b.isWinner
+              ? '🏆 Ти переміг у бонусі! +1 бал!'
+              : (b.winnerNames && b.winnerNames.length
+                  ? t('bonusWinnerLine', { names: b.winnerNames.join(', ') })
+                  : t('bonusNoWinner'));
+            mainContent = `
+              <div class="card player-center-card" style="margin-top:10px;">
+                <div class="bonus-badge">${esc(t('bonusBadge'))}</div>
+                <div style="font-size:48px;">${b.isWinner ? '🏆🎉' : '⚡'}</div>
+                <div style="font-family:var(--font-display);font-size:24px;font-weight:900;">${esc(winText)}</div>
+                <div class="me-score-pill" style="font-size:18px;padding:8px 18px;">
+                  ${esc(t('yourScoreNow', { score: g.me.score, total: g.totalQuestions }))}
+                </div>
+              </div>`;
+          } else if (b.kind === 'tap') {
+            if (b.stage === 'intro') {
+              mainContent = `
+                <div class="card player-center-card" style="margin-top:10px;">
+                  <div class="bonus-badge">${esc(t('bonusBadge'))}</div>
+                  <div style="font-family:var(--font-display);font-size:26px;font-weight:900;">👆 ${esc(t('bonusTapTitle'))}</div>
+                  <div id="phone-bonus-countdown" style="font-size:32px;font-weight:900;color:var(--accent-gold);">${esc(t('bonusTapGetReady', { sec: b.countdown }))}</div>
+                </div>`;
+            } else {
+              mainContent = `
+                <div class="phone-q-meta">
+                  <span>⚡ ${esc(t('bonusTapTitle'))}</span>
+                  <span id="phone-bonus-timer" class="phone-timer-pill urgent">⏱ ${b.timeLeft}с</span>
+                </div>
+                <button type="button" id="bonus-tap-btn" class="bonus-tap-btn tap-go">
+                  <span id="phone-tap-count" style="font-size:64px;line-height:1;">${pState.bonusLocalTaps}</span>
+                  <span>${esc(t('bonusTapBtn'))}</span>
+                </button>`;
+            }
+          } else {
+            const isGo = b.stage === 'active';
+            const locked = pState.bonusReflexDone || (b.myResult && (b.myResult.falseStart || b.myResult.reactionMs !== null));
+            const btnClass = locked ? 'locked' : (isGo ? 'reflex-go' : 'reflex-wait');
+            let btnText = isGo ? t('bonusReflexGo') : t('bonusReflexWait');
+            if (locked) {
+              btnText = pState.bonusReflexText || (b.myResult && b.myResult.falseStart ? t('bonusFalseStart') : t('bonusReactionDone', { ms: (b.myResult && b.myResult.reactionMs) || 0 }));
+            }
+            mainContent = `
+              <div class="phone-q-meta">
+                <span>🎯 ${esc(t('bonusReflexTitle'))}</span>
+                <span class="phone-timer-pill">+1 бал</span>
+              </div>
+              <button type="button" id="bonus-reflex-btn" class="bonus-tap-btn ${btnClass}" ${locked ? 'disabled' : ''}>
+                <span>${esc(btnText)}</span>
+              </button>`;
+          }
         } else if (g.phase === 'finale') {
           mainContent = `
             <div class="card player-center-card" style="margin-top:16px;">
@@ -5003,6 +5516,43 @@
             g.me.lastOrder = submitted;
             renderPlayer();
             sendToHost({ type: 'answer', playerId: pState.playerId, order: submitted });
+          });
+        }
+
+        const bonusTapBtn = document.getElementById('bonus-tap-btn');
+        if (bonusTapBtn) {
+          bonusTapBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (!g.bonus || g.bonus.stage !== 'active') return;
+            pState.bonusLocalTaps += 1;
+            const cntEl = document.getElementById('phone-tap-count');
+            if (cntEl) cntEl.textContent = String(pState.bonusLocalTaps);
+            SFX.click();
+            const now = Date.now();
+            if (now - pState.bonusLastSentAt >= 200) {
+              pState.bonusLastSentAt = now;
+              sendToHost({ type: 'bonus_tap', playerId: pState.playerId, count: pState.bonusLocalTaps });
+            }
+          });
+        }
+        const bonusReflexBtn = document.getElementById('bonus-reflex-btn');
+        if (bonusReflexBtn) {
+          bonusReflexBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (!g.bonus || pState.bonusReflexDone) return;
+            pState.bonusReflexDone = true;
+            if (g.bonus.stage === 'intro') {
+              pState.bonusReflexText = t('bonusFalseStart');
+              SFX.wrong();
+              renderPlayer();
+              sendToHost({ type: 'bonus_reflex', playerId: pState.playerId, falseStart: true });
+            } else if (g.bonus.stage === 'active') {
+              const ms = Math.max(40, Math.round(performance.now() - (pState.bonusGreenAt || performance.now())));
+              pState.bonusReflexText = t('bonusReactionDone', { ms });
+              SFX.correct();
+              renderPlayer();
+              sendToHost({ type: 'bonus_reflex', playerId: pState.playerId, reactionMs: ms });
+            }
           });
         }
 
