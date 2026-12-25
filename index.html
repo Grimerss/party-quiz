@@ -124,7 +124,7 @@
       justify-content: space-between;
       gap: 16px;
       margin-bottom: 18px;
-      padding-right: 140px;
+      padding-right: 230px;
     }
 
     .brand-logo {
@@ -1584,6 +1584,7 @@
 
   <div class="top-bar">
     <button id="sound-prompt-btn" class="icon-pill sound-prompt hidden" type="button">🔊 Увімкнути звук</button>
+    <button id="fullscreen-toggle-btn" class="icon-pill" type="button" aria-label="На весь екран">⛶ На весь екран</button>
     <button id="sound-toggle-btn" class="icon-pill" type="button" aria-label="Звук">🔊</button>
   </div>
 
@@ -1675,8 +1676,10 @@
         vipToLobby: '🏠 У лобі',
         vipToLobbyConfirm: 'Точно в лобі?',
         vipPlayAgain: '🔄 Зіграти ще',
-        /* Sound */
+        /* Sound & Fullscreen */
         soundEnablePrompt: '🔊 Увімкнути звук',
+        fullscreenEnter: '⛶ На весь екран',
+        fullscreenExit: '🗗 Згорнути',
         /* Avatars */
         av_cat: 'Кіт в окулярах',
         av_pizza: 'Піца-ніндзя',
@@ -2695,6 +2698,7 @@
 
     const soundBtn = document.getElementById('sound-toggle-btn');
     const soundPromptBtn = document.getElementById('sound-prompt-btn');
+    const fsBtn = document.getElementById('fullscreen-toggle-btn');
     soundBtn.addEventListener('click', () => {
       const m = SFX.toggleMute();
       soundBtn.textContent = m ? '🔇' : '🔊';
@@ -2703,6 +2707,33 @@
       SFX.unlock();
       SFX.click();
     });
+
+    // Fullscreen button (great for TV / laptop; hides gracefully if unsupported e.g. iOS Safari)
+    (() => {
+      const docEl = document.documentElement;
+      const canFs = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+      if (!canFs || !fsBtn) {
+        if (fsBtn) fsBtn.classList.add('hidden');
+        return;
+      }
+      const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const syncFsBtn = () => {
+        fsBtn.textContent = isFs() ? t('fullscreenExit') : t('fullscreenEnter');
+      };
+      syncFsBtn();
+      fsBtn.addEventListener('click', () => {
+        SFX.click();
+        if (isFs()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+        } else {
+          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+          if (req) Promise.resolve(req.call(docEl)).catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsBtn);
+      document.addEventListener('webkitfullscreenchange', syncFsBtn);
+    })();
 
     /* =========================================================================
      * 5. HELPERS & CONFETTI
@@ -4267,6 +4298,7 @@
     const isPlayerRoute = params.has('room') || params.get('role') === 'player';
 
     if (isPlayerRoute) {
+      if (fsBtn) fsBtn.classList.add('hidden');
       initPlayer(roomParam);
     } else {
       initHost();
