@@ -1270,6 +1270,10 @@
       gap: 8px;
     }
 
+    .seg-group.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
     .seg-group.cols-5 {
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
@@ -1278,6 +1282,111 @@
     .seg-group.cols-5 .seg-btn {
       padding: 10px 4px;
       font-size: 13px;
+    }
+
+    /* Sequence (1 -> 4) mode styles */
+    .order-reveal-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .order-reveal-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(22, 163, 74, 0.16));
+      border: 2px solid rgba(74, 222, 128, 0.6);
+      font-size: clamp(18px, 2vw, 25px);
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .order-num-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      color: #1c1200;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .order-val-pill {
+      margin-left: auto;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      color: var(--accent-gold);
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .phone-order-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .phone-order-badge.filled {
+      background: #ffd166;
+      color: #1c1200;
+      border: 2px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .order-actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-reset-order {
+      flex: 0.7;
+      padding: 15px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.12);
+      border: 1.5px solid var(--border-soft);
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .btn-submit-order {
+      flex: 1.5;
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 5px 0 #15803d;
+    }
+
+    .btn-submit-order:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    @media (max-width: 640px) {
+      .order-reveal-list { grid-template-columns: 1fr; }
     }
 
     .seg-btn {
@@ -1650,7 +1759,13 @@
         modeLabel: 'Режим',
         modeQA: 'Питання — Відповідь',
         modePhoto: 'Вгадай локацію',
+        modeOrder: 'Послідовність (1 → 4)',
         modeMix: 'Мікс',
+        orderHostHint: 'Натискай на телефоні варіанти по черзі від 1 до 4!',
+        orderResetBtn: '↩ Скинути',
+        orderSubmitBtn: 'ПІДТВЕРДИТИ ✓',
+        orderMatchedPart: 'Збіглося {m} із 4',
+        orderWinnersLabel: 'Вгадали точно:',
         questionsCountLabel: 'Питань',
         timerSettingLabel: 'Таймер',
         timerOffShort: '∞ Без',
@@ -1724,6 +1839,7 @@
         /* Mode short for phone */
         modeQAShort: 'Питання',
         modePhotoShort: 'Локації',
+        modeOrderShort: '1 → 4',
         modeMixShort: 'Мікс',
         deckBankInfo: 'У базі: {total} питань (без повторів)',
       }
@@ -2792,6 +2908,169 @@
       }
     ];
 
+    const QUESTIONS_ORDER = [
+      {
+        id: 'ord_01',
+        type: 'order',
+        question: 'Розстав планети від найближчої до Сонця до найдальшої (1 → 4):',
+        items: ['Меркурій', 'Венера', 'Земля', 'Марс'],
+        values: ['1-ша', '2-га', '3-тя', '4-та'],
+        fact: 'Меркурій, Венера, Земля й Марс утворюють четвірку кам’янистих планет внутрішньої Сонячної системи.'
+      },
+      {
+        id: 'ord_02',
+        type: 'order',
+        question: 'Розстав зимові свята в Україні за календарем (1 → 4):',
+        items: ['День Святого Миколая', 'Святвечір', 'Різдво Христове', 'Новий рік'],
+        values: ['6 груд', '24 груд', '25 груд', '1 січ'],
+        fact: 'За оновленим календарем цикл зимових свят відкриває Миколай 6 грудня, а Різдво святкуємо 25 грудня!'
+      },
+      {
+        id: 'ord_03',
+        type: 'order',
+        question: 'Розстав тварин від найменшої до найбільшої (1 → 4):',
+        items: ['Колібрі', 'Їжачок', 'Бурий ведмідь', 'Синій кит'],
+        values: ['~5 г', '~800 г', '~300 кг', '~150 т'],
+        fact: 'Синій кит важчий за колібрі приблизно у 30 мільйонів разів!'
+      },
+      {
+        id: 'ord_04',
+        type: 'order',
+        question: 'Розстав міста України із ЗАХОДУ на СХІД (1 → 4):',
+        items: ['Львів', 'Вінниця', 'Київ', 'Харків'],
+        values: ['Захід', 'Центр-Зх', 'Північ-Центр', 'Схід'],
+        fact: 'Відстань між Львовом і Харковом автошляхами становить майже 1000 кілометрів!'
+      },
+      {
+        id: 'ord_05',
+        type: 'order',
+        question: 'Розстав транспорт від найповільнішого до найшвидшого (1 → 4):',
+        items: ['Велосипед', 'Швидкісний потяг', 'Пасажирський літак', 'Космічна ракета'],
+        values: ['~20 км/год', '~160 км/год', '~900 км/год', '~28 000 км/год'],
+        fact: 'Щоб вийти на орбіту Землі, ракеті потрібно розігнатися майже до 8 кілометрів за секунду!'
+      },
+      {
+        id: 'ord_06',
+        type: 'order',
+        question: 'Розстав етапи перетворення метелика по порядку (1 → 4):',
+        items: ['Яйце', 'Гусінь', 'Лялечка', 'Метелик'],
+        values: ['Крок 1', 'Крок 2', 'Крок 3', 'Крок 4'],
+        fact: 'Повне перетворення метелика називається метаморфозом і зазвичай триває від 3 до 6 тижнів.'
+      },
+      {
+        id: 'ord_07',
+        type: 'order',
+        question: 'Розстав знамениті споруди від нижчої до вищої (1 → 4):',
+        items: ['Піраміда Хеопса', 'Ейфелева вежа', 'Емпайр-Стейт-Білдінг', 'Бурдж-Халіфа'],
+        values: ['139 м', '330 м', '443 м', '828 м'],
+        fact: 'Бурдж-Халіфа у Дубаї майже в шість разів вищий за давньоєгипетську Піраміду Хеопса!'
+      },
+      {
+        id: 'ord_08',
+        type: 'order',
+        question: 'Розстав винаходи людства від найдавнішого до найновішого (1 → 4):',
+        items: ['Колесо', 'Друкарський верстат', 'Телефон', 'Смартфон'],
+        values: ['~3500 до н.е.', '1440 р.', '1876 р.', '2007 р.'],
+        fact: 'Від винайдення колеса до друкарського верстата минуло майже 5000 років, а від телефону до смартфона — лише 130!'
+      },
+      {
+        id: 'ord_09',
+        type: 'order',
+        question: 'Розстав мультфільми від найстарішого до найновішого за роком виходу (1 → 4):',
+        items: ['«Том і Джеррі»', '«Король Лев»', '«Шрек»', '«Крижане серце»'],
+        values: ['1940 р.', '1994 р.', '2001 р.', '2013 р.'],
+        fact: 'Перша серія «Тома і Джеррі» вийшла ще у 1940 році й одразу отримала номінацію на «Оскар»!'
+      },
+      {
+        id: 'ord_10',
+        type: 'order',
+        question: 'Розстав континенти від найменшого до найбільшого за площею (1 → 4):',
+        items: ['Австралія', 'Європа', 'Африка', 'Азія'],
+        values: ['7,7 млн км²', '10,2 млн км²', '30,3 млн км²', '44,6 млн км²'],
+        fact: 'Азія настільки величезна, що на ній проживає більше половини всього населення нашої планети!'
+      },
+      {
+        id: 'ord_11',
+        type: 'order',
+        question: 'Розстав за кількістю лап — від найменшого до найбільшого (1 → 4):',
+        items: ['Горобець', 'Котик', 'Мураха', 'Павук'],
+        values: ['2 лапки', '4 лапки', '6 лапок', '8 лапок'],
+        fact: 'Усі комахи мають по 6 лапок, а павуки належать до павукоподібних — тому в них завжди 8!'
+      },
+      {
+        id: 'ord_12',
+        type: 'order',
+        question: 'Розстав температури від найхолоднішої до найгарячішої (1 → 4):',
+        items: ['Морозильна камера', 'Танення льоду', 'Тіло людини', 'Кипіння води'],
+        values: ['−18 °C', '0 °C', '+36,6 °C', '+100 °C'],
+        fact: 'Шкалу Цельсія придумали саме так, щоб 0 °C було точкою замерзання води, а 100 °C — точкою її кипіння!'
+      },
+      {
+        id: 'ord_13',
+        type: 'order',
+        question: 'Розстав річки від коротшої до довшої (1 → 4):',
+        items: ['Дністер', 'Дніпро', 'Дунай', 'Амазонка'],
+        values: ['1 362 км', '2 201 км', '2 850 км', '~6 992 км'],
+        fact: 'Дніпро — четверта за довжиною річка Європи, а Дунай протікає аж через 10 країн світу!'
+      },
+      {
+        id: 'ord_14',
+        type: 'order',
+        question: 'Розстав етапи приготування борщу по порядку (1 → 4):',
+        items: ['Зварити бульйон', 'Додати картоплю й капусту', 'Заправити буряковою засмажкою', 'Подати зі сметаною й пампушками'],
+        values: ['Крок 1', 'Крок 2', 'Крок 3', 'Крок 4'],
+        fact: 'Справжній борщ стає ще смачнішим наступного дня, коли всі аромати овочів і спецій добре настояться!'
+      },
+      {
+        id: 'ord_15',
+        type: 'order',
+        question: 'Розстав українські купюри від меншого номіналу до більшого (1 → 4):',
+        items: ['Іван Франко', 'Тарас Шевченко', 'Григорій Сковорода', 'Володимир Вернадський'],
+        values: ['20 грн', '100 грн', '500 грн', '1000 грн'],
+        fact: 'На звороті 20 гривень зображена Львівська опера, а на 1000 гривень — будівля Президії НАН України!'
+      },
+      {
+        id: 'ord_16',
+        type: 'order',
+        question: 'Розстав музичні ноти по порядку вгору по гамі (1 → 4):',
+        items: ['До', 'Ре', 'Мі', 'Фа'],
+        values: ['1', '2', '3', '4'],
+        fact: 'Назви нот у XI столітті придумав італійський монах Гвідо д’Ареццо за першими складами латинського гімну.'
+      },
+      {
+        id: 'ord_17',
+        type: 'order',
+        question: 'Розстав місяці року по порядку від початку року (1 → 4):',
+        items: ['Лютий', 'Травень', 'Серпень', 'Листопад'],
+        values: ['2-й міс', '5-й міс', '8-й міс', '11-й міс'],
+        fact: 'Українські назви місяців надзвичайно поетичні й точно описують природу: лютий лютує морозами, а в серпні жнуть серпом!'
+      },
+      {
+        id: 'ord_18',
+        type: 'order',
+        question: 'Розстав страви за звичним часом приготування — від найшвидшої до найдовшої (1 → 4):',
+        items: ['Яєчня на сковорідці', 'Вареники у киплячій воді', 'Піца в духовці', 'Домашній холодець'],
+        values: ['~3 хв', '~7 хв', '~15 хв', '~5 годин'],
+        fact: 'Холодець варять на тихому вогні багато годин, щоб бульйон застиг природним чином без жодного желатину!'
+      },
+      {
+        id: 'ord_19',
+        type: 'order',
+        question: 'Розстав події історії України від найдавнішої до найновішої (1 → 4):',
+        items: ['Заснування Києва', 'Створення Запорозької Січі', 'Проголошення Незалежності', 'Перша перемога на Євробаченні'],
+        values: ['V ст.', 'XVI ст.', '1991 р.', '2004 р.'],
+        fact: 'У 2004 році Руслана принесла Україні першу перемогу на Євробаченні з легендарними «Дикими танцями»!'
+      },
+      {
+        id: 'ord_20',
+        type: 'order',
+        question: 'Розстав одиниці часу від найкоротшої до найдовшої (1 → 4):',
+        items: ['Хвилина', 'Година', 'Доба', 'Тиждень'],
+        values: ['60 сек', '60 хв', '24 год', '7 днів'],
+        fact: 'У одному тижні рівно 10 080 хвилин — або 604 800 секунд!'
+      }
+    ];
+
     /* =========================================================================
      * 4. WEB AUDIO API SOUND ENGINE (zero external mp3)
      * ========================================================================= */
@@ -3178,6 +3457,7 @@
       function modeLabel(m) {
         if (m === 'qa') return t('modeQA');
         if (m === 'photo') return t('modePhoto');
+        if (m === 'order') return t('modeOrder');
         return t('modeMix');
       }
 
@@ -3199,6 +3479,24 @@
       }
 
       function prepareQuestion(q) {
+        if (q.type === 'order') {
+          const base = q.items.map((text, pos) => ({
+            text,
+            val: (q.values && q.values[pos]) || '',
+            canonicalPos: pos
+          }));
+          let mixed = shuffle(base);
+          if (mixed.every((item, i) => item.canonicalPos === i)) {
+            mixed = [mixed[2], mixed[0], mixed[3], mixed[1]];
+          }
+          const correctOrder = [0, 1, 2, 3].map(pos => mixed.findIndex(item => item.canonicalPos === pos));
+          return {
+            ...q,
+            options: mixed.map(item => item.text),
+            optionValues: mixed.map(item => item.val),
+            correctOrder
+          };
+        }
         // Keep True/False ("Правда" / "Брехня") in canonical order; shuffle 3-4 options for freshness
         if (q.options.length <= 2) {
           return { ...q, options: q.options.slice() };
@@ -3237,12 +3535,16 @@
           selected = drawFresh(QUESTIONS_QA, Math.min(count, QUESTIONS_QA.length), seenSet);
         } else if (state.settings.mode === 'photo') {
           selected = drawFresh(QUESTIONS_LOCATIONS, Math.min(count, QUESTIONS_LOCATIONS.length), seenSet);
+        } else if (state.settings.mode === 'order') {
+          selected = drawFresh(QUESTIONS_ORDER, Math.min(count, QUESTIONS_ORDER.length), seenSet);
         } else {
-          const photoTarget = Math.min(Math.round(count * 0.4), QUESTIONS_LOCATIONS.length);
-          const qaTarget = Math.min(count - photoTarget, QUESTIONS_QA.length);
+          const orderTarget = Math.min(Math.max(1, Math.round(count * 0.25)), QUESTIONS_ORDER.length);
+          const photoTarget = Math.min(Math.round(count * 0.3), QUESTIONS_LOCATIONS.length);
+          const qaTarget = Math.min(count - photoTarget - orderTarget, QUESTIONS_QA.length);
+          const pickedOrder = drawFresh(QUESTIONS_ORDER, orderTarget, seenSet);
           const pickedPhoto = drawFresh(QUESTIONS_LOCATIONS, photoTarget, seenSet);
           const pickedQa = drawFresh(QUESTIONS_QA, qaTarget, seenSet);
-          selected = shuffle([...pickedQa, ...pickedPhoto]);
+          selected = shuffle([...pickedQa, ...pickedPhoto, ...pickedOrder]);
         }
 
         saveSeenIds(seenSet);
@@ -3275,6 +3577,8 @@
             isVip: player.isVip,
             answered: player.answered,
             lastChoice: player.lastChoice,
+            lastOrder: player.lastOrder || null,
+            lastOrderMatches: player.lastOrderMatches || 0,
             lastCorrect: player.lastCorrect,
             rank: myRank
           },
@@ -3283,7 +3587,9 @@
             question: q.question,
             image: q.image || null,
             options: q.options,
-            correct: state.phase === 'reveal' ? q.correct : null,
+            optionValues: state.phase === 'reveal' ? (q.optionValues || null) : null,
+            correct: state.phase === 'reveal' && q.type !== 'order' ? q.correct : null,
+            correctOrder: state.phase === 'reveal' && q.type === 'order' ? q.correctOrder : null,
             fact: state.phase === 'reveal' ? q.fact : null
           } : null
         };
@@ -3316,6 +3622,8 @@
           p.prevScore = p.score;
           p.answered = false;
           p.lastChoice = null;
+          p.lastOrder = null;
+          p.lastOrderMatches = 0;
           p.lastCorrect = null;
         }
         SFX.start();
@@ -3344,7 +3652,25 @@
         const q = state.deck[state.currentIndex];
         let anyCorrect = false;
         for (const p of state.players) {
-          if (p.answered && p.lastChoice === q.correct) {
+          if (q.type === 'order') {
+            if (p.answered && Array.isArray(p.lastOrder) && p.lastOrder.length === 4) {
+              let matches = 0;
+              for (let i = 0; i < 4; i++) {
+                if (p.lastOrder[i] === q.correctOrder[i]) matches++;
+              }
+              p.lastOrderMatches = matches;
+              if (matches === 4) {
+                p.score += 1;
+                p.lastCorrect = true;
+                anyCorrect = true;
+              } else {
+                p.lastCorrect = false;
+              }
+            } else {
+              p.lastOrderMatches = 0;
+              p.lastCorrect = false;
+            }
+          } else if (p.answered && p.lastChoice === q.correct) {
             p.score += 1;
             p.lastCorrect = true;
             anyCorrect = true;
@@ -3527,11 +3853,17 @@
         if (data.type === 'answer') {
           if (state.phase !== 'question' || player.answered) return;
           const q = state.deck[state.currentIndex];
-          const idx = Number(data.choiceIndex);
-          if (!Number.isInteger(idx) || idx < 0 || idx >= q.options.length) return;
-
-          player.answered = true;
-          player.lastChoice = idx;
+          if (q.type === 'order') {
+            const ord = Array.isArray(data.order) ? data.order.map(Number) : [];
+            if (ord.length !== 4 || new Set(ord).size !== 4 || ord.some(i => !Number.isInteger(i) || i < 0 || i > 3)) return;
+            player.answered = true;
+            player.lastOrder = ord;
+          } else {
+            const idx = Number(data.choiceIndex);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= q.options.length) return;
+            player.answered = true;
+            player.lastChoice = idx;
+          }
           SFX.click();
           updateHostStatusStrip();
           sendStateToPlayer(player);
@@ -3543,7 +3875,7 @@
 
         if (data.type === 'vip_settings' && player.isVip && state.phase === 'lobby') {
           const s = data.settings || {};
-          if (['qa', 'photo', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
+          if (['qa', 'photo', 'order', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
           if ([5, 10, 15].includes(Number(s.count))) state.settings.count = Number(s.count);
           if ([0, 15, 20, 30, 45].includes(Number(s.timerSeconds))) state.settings.timerSeconds = Number(s.timerSeconds);
           if (typeof s.autoAdvance === 'boolean') state.settings.autoAdvance = s.autoAdvance;
@@ -3769,7 +4101,7 @@
                 </div>
 
                 <div class="lobby-footer-note">
-                  <span>🎮 ${esc(t('vipHintHost'))} • ${esc(t('deckBankInfo', { total: QUESTIONS_QA.length + QUESTIONS_LOCATIONS.length }))}</span>
+                  <span>🎮 ${esc(t('vipHintHost'))} • ${esc(t('deckBankInfo', { total: QUESTIONS_QA.length + QUESTIONS_LOCATIONS.length + QUESTIONS_ORDER.length }))}</span>
                   <a class="subtle-link-btn" href="${esc(getJoinUrl())}" target="_blank" rel="noopener">${esc(t('openPlayerTab'))}</a>
                 </div>
               </div>
@@ -3777,35 +4109,62 @@
         } else if (state.phase === 'question' || state.phase === 'reveal') {
           const q = state.deck[state.currentIndex];
           const isReveal = state.phase === 'reveal';
-          const modeName = q.type === 'photo' ? t('modePhoto') : t('modeQA');
+          const isOrder = q.type === 'order';
+          const modeName = q.type === 'photo' ? t('modePhoto') : (isOrder ? t('modeOrder') : t('modeQA'));
+          const modeIcon = q.type === 'photo' ? '🗺️' : (isOrder ? '🔢' : '💡');
           const gridClass = q.options.length === 3 ? 'options-grid cols-3' : 'options-grid';
 
-          const optionsHtml = q.options.map((opt, idx) => {
-            let extraClass = '';
-            if (isReveal) {
-              extraClass = idx === q.correct ? 'reveal-correct' : 'reveal-wrong';
-            }
-            const voters = isReveal
-              ? state.players.filter(p => p.lastChoice === idx).map(p => {
+          let optionsBlockHtml = '';
+          if (isOrder && isReveal) {
+            const winners = state.players.filter(p => p.lastCorrect);
+            const winnersHtml = winners.length ? `
+              <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-weight:900;color:#86efac;">✅ ${esc(t('orderWinnersLabel'))}</span>
+                ${winners.map(p => {
                   const av = getAvatar(p.avatarId);
-                  return `<div class="voter-mini" title="${esc(p.name)}">${av.svg}</div>`;
-                }).join('')
-              : '';
+                  return `<div class="status-avatar-chip answered"><div class="status-avatar-mini">${av.svg}</div><span>${esc(p.name)}</span></div>`;
+                }).join('')}
+              </div>` : '';
+            optionsBlockHtml = `
+              <div class="order-reveal-list">
+                ${q.correctOrder.map((optIdx, pos) => `
+                  <div class="order-reveal-row">
+                    <div class="order-num-badge">${pos + 1}</div>
+                    <div>${esc(q.options[optIdx])}</div>
+                    ${q.optionValues && q.optionValues[optIdx] ? `<div class="order-val-pill">${esc(q.optionValues[optIdx])}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+              ${winnersHtml}`;
+          } else {
+            const optionsHtml = q.options.map((opt, idx) => {
+              let extraClass = '';
+              if (isReveal && !isOrder) {
+                extraClass = idx === q.correct ? 'reveal-correct' : 'reveal-wrong';
+              }
+              const voters = isReveal && !isOrder
+                ? state.players.filter(p => p.lastChoice === idx).map(p => {
+                    const av = getAvatar(p.avatarId);
+                    return `<div class="voter-mini" title="${esc(p.name)}">${av.svg}</div>`;
+                  }).join('')
+                : '';
 
-            return `
-              <div class="option-card opt-${idx} ${extraClass}">
-                <div class="option-letter">${isReveal && idx === q.correct ? '✓' : LETTERS[idx]}</div>
-                <div>${esc(opt)}</div>
-                ${voters ? `<div class="option-voters">${voters}</div>` : ''}
-              </div>`;
-          }).join('');
+              return `
+                <div class="option-card opt-${idx} ${extraClass}">
+                  <div class="option-letter">${isReveal && !isOrder && idx === q.correct ? '✓' : LETTERS[idx]}</div>
+                  <div>${esc(opt)}</div>
+                  ${voters ? `<div class="option-voters">${voters}</div>` : ''}
+                </div>`;
+            }).join('');
+            optionsBlockHtml = `<div class="${gridClass}">${optionsHtml}</div>`;
+          }
 
           const mediaHtml = q.type === 'photo'
             ? `<div class="photo-frame" id="host-photo-frame">
                  <img src="${esc(q.image)}" alt="Локація" referrerpolicy="no-referrer"
                       onerror="window.__photoFallback(this, false)" />
                </div>`
-            : '';
+            : (isOrder && !isReveal ? `<div style="color:var(--accent-gold);font-weight:800;font-size:19px;">🔢 ${esc(t('orderHostHint'))}</div>` : '');
 
           const statusStrip = renderStatusStripHtml();
 
@@ -3819,7 +4178,7 @@
               <div class="round-meta-bar">
                 <div class="round-badges">
                   <div class="pill-badge">${esc(t('questionOf', { n: state.currentIndex + 1, total: state.deck.length }))}</div>
-                  <div class="pill-badge mode-pill">${q.type === 'photo' ? '🗺️' : '💡'} ${esc(modeName)}</div>
+                  <div class="pill-badge mode-pill">${modeIcon} ${esc(modeName)}</div>
                 </div>
                 <div class="timer-wrap">
                   <div id="host-timer-circle" class="timer-circle ${timerUrgent ? 'urgent' : ''}">${timerLabel}</div>
@@ -3835,7 +4194,7 @@
                 ${mediaHtml}
               </div>
 
-              <div class="${gridClass}">${optionsHtml}</div>
+              ${optionsBlockHtml}
 
               ${isReveal ? `
                 <div class="fact-banner">
@@ -3995,6 +4354,8 @@
         reconnecting: false,
         error: '',
         confirmLobbyExit: false,
+        orderDraft: [],
+        orderDraftKey: '',
         game: null // latest snapshot from host
       };
 
@@ -4014,6 +4375,8 @@
           g.currentIndex,
           g.me.answered,
           g.me.lastChoice,
+          Array.isArray(g.me.lastOrder) ? g.me.lastOrder.join(',') : '',
+          pState.orderDraft.join(','),
           g.me.isVip,
           g.me.score,
           g.phase === 'lobby' ? g.playersCount : 0,
@@ -4202,6 +4565,10 @@
               pState.game = msg.state;
               if (prevPhase !== msg.state.phase) {
                 pState.confirmLobbyExit = false;
+                if (msg.state.phase === 'question') {
+                  pState.orderDraft = [];
+                  pState.orderDraftKey = `${msg.state.currentIndex}`;
+                }
                 if (msg.state.phase === 'reveal') {
                   if (msg.state.me.lastCorrect) SFX.correct();
                   else SFX.wrong();
@@ -4394,9 +4761,10 @@
             <div class="vip-setup-box">
               <div>
                 <div class="field-label">${esc(t('modeLabel'))}</div>
-                <div class="seg-group">
+                <div class="seg-group cols-2">
                   <button type="button" class="seg-btn ${g.settings.mode === 'qa' ? 'active' : ''}" data-mode="qa">💡 ${esc(t('modeQAShort'))}</button>
                   <button type="button" class="seg-btn ${g.settings.mode === 'photo' ? 'active' : ''}" data-mode="photo">🗺️ ${esc(t('modePhotoShort'))}</button>
+                  <button type="button" class="seg-btn ${g.settings.mode === 'order' ? 'active' : ''}" data-mode="order">🔢 ${esc(t('modeOrderShort'))}</button>
                   <button type="button" class="seg-btn ${g.settings.mode === 'mix' ? 'active' : ''}" data-mode="mix">🎲 ${esc(t('modeMixShort'))}</button>
                 </div>
               </div>
@@ -4436,6 +4804,12 @@
         } else if (g.phase === 'question' || g.phase === 'reveal') {
           const q = g.question;
           const isReveal = g.phase === 'reveal';
+          const isOrder = q && q.type === 'order';
+
+          if (isOrder && !isReveal && pState.orderDraftKey !== `${g.currentIndex}`) {
+            pState.orderDraft = [];
+            pState.orderDraftKey = `${g.currentIndex}`;
+          }
 
           let verdictHtml = '';
           if (isReveal) {
@@ -4444,7 +4818,8 @@
             } else if (!g.me.answered) {
               verdictHtml = `<div class="verdict-banner miss">${esc(t('verdictTimeout'))}</div>`;
             } else {
-              verdictHtml = `<div class="verdict-banner miss">${esc(t('verdictWrong'))}</div>`;
+              const extra = isOrder ? ` (${t('orderMatchedPart', { m: g.me.lastOrderMatches || 0 })})` : '';
+              verdictHtml = `<div class="verdict-banner miss">${esc(t('verdictWrong') + extra)}</div>`;
             }
           } else if (g.me.answered) {
             verdictHtml = `<div class="phone-fact-box" style="text-align:center;">✅ ${esc(t('answerLocked'))}</div>`;
@@ -4456,22 +4831,62 @@
                    onerror="window.__photoFallback(this, true)" />
             </div>` : '';
 
-          const optsHtml = (q ? q.options : []).map((opt, idx) => {
-            let cls = `phone-opt-btn opt-${idx}`;
-            if (!isReveal && g.me.answered) {
-              cls += g.me.lastChoice === idx ? ' picked' : ' dimmed';
-            } else if (isReveal) {
-              if (idx === q.correct) cls += ' reveal-correct';
-              else if (g.me.lastChoice === idx) cls += ' reveal-wrong-picked';
-              else cls += ' dimmed';
+          let optionsSectionHtml = '';
+          if (isOrder) {
+            if (isReveal && Array.isArray(q.correctOrder)) {
+              const myOrd = Array.isArray(g.me.lastOrder) ? g.me.lastOrder : [];
+              optionsSectionHtml = `
+                <div class="phone-options-list">
+                  ${q.correctOrder.map((optIdx, pos) => {
+                    const matched = myOrd[pos] === optIdx;
+                    const valTxt = q.optionValues && q.optionValues[optIdx] ? ` (${q.optionValues[optIdx]})` : '';
+                    return `
+                      <div class="phone-opt-btn ${matched ? 'reveal-correct' : 'opt-' + pos}" style="min-height:58px;opacity:${matched ? 1 : 0.92};">
+                        <span class="phone-order-badge filled">${pos + 1}</span>
+                        <span>${esc(q.options[optIdx])}${esc(valTxt)}</span>
+                      </div>`;
+                  }).join('')}
+                </div>`;
+            } else {
+              const activeOrder = g.me.answered && Array.isArray(g.me.lastOrder) ? g.me.lastOrder : pState.orderDraft;
+              optionsSectionHtml = `
+                <div class="phone-options-list">
+                  ${(q ? q.options : []).map((opt, idx) => {
+                    const rankPos = activeOrder.indexOf(idx);
+                    const hasRank = rankPos !== -1;
+                    return `
+                      <button type="button" class="phone-opt-btn opt-${idx} ${hasRank ? 'picked' : ''}" data-order-opt="${idx}" ${g.me.answered ? 'disabled' : ''}>
+                        <span class="phone-order-badge ${hasRank ? 'filled' : ''}">${hasRank ? (rankPos + 1) : '?'}</span>
+                        <span>${esc(opt)}</span>
+                      </button>`;
+                  }).join('')}
+                </div>
+                ${!g.me.answered ? `
+                  <div class="order-actions-row">
+                    <button type="button" id="order-reset-btn" class="btn-reset-order" ${pState.orderDraft.length === 0 ? 'disabled' : ''}>${esc(t('orderResetBtn'))}</button>
+                    <button type="button" id="order-submit-btn" class="btn-submit-order" ${pState.orderDraft.length !== 4 ? 'disabled' : ''}>${esc(t('orderSubmitBtn'))} (${pState.orderDraft.length}/4)</button>
+                  </div>
+                ` : ''}`;
             }
-            const disabled = isReveal || g.me.answered;
-            return `
-              <button type="button" class="${cls}" data-choice="${idx}" ${disabled ? 'disabled' : ''}>
-                <span class="phone-opt-letter">${isReveal && idx === q.correct ? '✓' : LETTERS[idx]}</span>
-                <span>${esc(opt)}</span>
-              </button>`;
-          }).join('');
+          } else {
+            const optsHtml = (q ? q.options : []).map((opt, idx) => {
+              let cls = `phone-opt-btn opt-${idx}`;
+              if (!isReveal && g.me.answered) {
+                cls += g.me.lastChoice === idx ? ' picked' : ' dimmed';
+              } else if (isReveal) {
+                if (idx === q.correct) cls += ' reveal-correct';
+                else if (g.me.lastChoice === idx) cls += ' reveal-wrong-picked';
+                else cls += ' dimmed';
+              }
+              const disabled = isReveal || g.me.answered;
+              return `
+                <button type="button" class="${cls}" data-choice="${idx}" ${disabled ? 'disabled' : ''}>
+                  <span class="phone-opt-letter">${isReveal && idx === q.correct ? '✓' : LETTERS[idx]}</span>
+                  <span>${esc(opt)}</span>
+                </button>`;
+            }).join('');
+            optionsSectionHtml = `<div class="phone-options-list">${optsHtml}</div>`;
+          }
 
           const limit = Number(g.settings.timerSeconds || 0);
           const phoneTimerText = limit === 0
@@ -4487,7 +4902,7 @@
             ${verdictHtml}
             ${thumbHtml}
             <div class="phone-q-text">${esc(q ? q.question : '')}</div>
-            <div class="phone-options-list">${optsHtml}</div>
+            ${optionsSectionHtml}
             ${isReveal && q && q.fact ? `<div class="phone-fact-box">✨ ${esc(q.fact)}</div>` : ''}`;
         } else if (g.phase === 'progress') {
           mainContent = `
@@ -4543,6 +4958,41 @@
             sendToHost({ type: 'answer', playerId: pState.playerId, choiceIndex: choiceIdx });
           });
         });
+
+        app.querySelectorAll('[data-order-opt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (g.me.answered || g.phase !== 'question') return;
+            SFX.click();
+            const idx = Number(btn.dataset.orderOpt);
+            const pos = pState.orderDraft.indexOf(idx);
+            if (pos !== -1) {
+              pState.orderDraft.splice(pos, 1);
+            } else if (pState.orderDraft.length < 4) {
+              pState.orderDraft.push(idx);
+            }
+            renderPlayer();
+          });
+        });
+        const orderResetBtn = document.getElementById('order-reset-btn');
+        if (orderResetBtn) {
+          orderResetBtn.addEventListener('click', () => {
+            SFX.click();
+            pState.orderDraft = [];
+            renderPlayer();
+          });
+        }
+        const orderSubmitBtn = document.getElementById('order-submit-btn');
+        if (orderSubmitBtn) {
+          orderSubmitBtn.addEventListener('click', () => {
+            if (g.me.answered || g.phase !== 'question' || pState.orderDraft.length !== 4) return;
+            SFX.click();
+            const submitted = pState.orderDraft.slice();
+            g.me.answered = true;
+            g.me.lastOrder = submitted;
+            renderPlayer();
+            sendToHost({ type: 'answer', playerId: pState.playerId, order: submitted });
+          });
+        }
 
         app.querySelectorAll('[data-mode]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ mode: btn.dataset.mode }));
