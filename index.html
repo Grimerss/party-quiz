@@ -1284,6 +1284,17 @@
       font-size: 13px;
     }
 
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .topic-grid .seg-btn {
+      padding: 9px 6px;
+      font-size: 13px;
+    }
+
     /* Sequence (1 -> 4) mode styles */
     .order-reveal-list {
       display: grid;
@@ -1898,6 +1909,15 @@
         bonusNoWinner: '😅 Ніхто не встиг — бонус без балів!',
         vipContinueAfterBonus: '➡️ Продовжити гру',
         questionsCountLabel: 'Питань',
+        topicLabel: 'Тема питань',
+        topic_all: '🌟 Усі теми',
+        topic_ua: '🇺🇦 Україна',
+        topic_xmas: '🎄 Різдво / Зима',
+        topic_cinema: '🎬 Кіно і мультики',
+        topic_nature: '🐾 Природа',
+        topic_world: '🌍 Світ і наука',
+        topic_math: '🧮 Логіка / Цифри',
+        bonusToggleLabel: 'Бонус-ігри (кожні 5)',
         timerSettingLabel: 'Таймер',
         timerOffShort: '∞ Без',
         timerOffLong: 'Без таймера',
@@ -1972,7 +1992,7 @@
         modePhotoShort: 'Локації',
         modeOrderShort: '1 → 4',
         modeMixShort: 'Мікс',
-        deckBankInfo: 'У базі: {total} питань (без повторів)',
+        deckBankInfo: 'У базі: {total}+ питань + генератор без повторів',
       }
     };
 
@@ -3203,6 +3223,295 @@
     ];
 
     /* =========================================================================
+     * 3B. INFINITE PROCEDURAL QUESTION GENERATOR (без картинок — завжди нові!)
+     * Генерує тисячі сімейних українських питань на льоту для будь-якої теми.
+     * ========================================================================= */
+    function inferQaTopic(q) {
+      if (q.topic) return q.topic;
+      if (q.id.startsWith('qa_ua_')) return 'ua';
+      if (q.id.startsWith('qa_xmas_')) return 'xmas';
+      const txt = (q.question + ' ' + q.fact).toLowerCase();
+      if (/україн|київ|львів|полтав|чернівц|карпат|борщ|банош|галушк|ялпуг|світязь|мавка/.test(txt)) return 'ua';
+      if (/різдв|святвеч|новий рік|сніг|сніжинк|ялинк|санта|мандарин|узвар|дідух|вертеп|кутя/.test(txt)) return 'xmas';
+      if (/мультфільм|фільм|шрек|гаррі поттер|король лев|олаф|міньйон|губка боб|кіно|дісней/.test(txt)) return 'cinema';
+      if (/тварин|восьмин|жираф|ведмід|фламінг|метелик|щур|колібрі|пінгвін|коал|гепард|кит|хамелеон|черв|слон|страус|рибк|панда|качк|видр|ягод|банан|дерев|лимон|помідор|какао/.test(txt)) return 'nature';
+      return 'world';
+    }
+
+    const PROC_CAPITALS = [
+      ['Україна', 'Київ', 'Європа'], ['Польща', 'Варшава', 'Європа'], ['Франція', 'Париж', 'Європа'],
+      ['Італія', 'Рим', 'Європа'], ['Німеччина', 'Берлін', 'Європа'], ['Іспанія', 'Мадрид', 'Європа'],
+      ['Португалія', 'Лісабон', 'Європа'], ['Чехія', 'Прага', 'Європа'], ['Австрія', 'Відень', 'Європа'],
+      ['Угорщина', 'Будапешт', 'Європа'], ['Греція', 'Афіни', 'Європа'], ['Швеція', 'Стокгольм', 'Європа'],
+      ['Норвегія', 'Осло', 'Європа'], ['Фінляндія', 'Гельсінкі', 'Європа'], ['Данія', 'Копенгаген', 'Європа'],
+      ['Нідерланди', 'Амстердам', 'Європа'], ['Швейцарія', 'Берн', 'Європа'], ['Велика Британія', 'Лондон', 'Європа'],
+      ['Ірландія', 'Дублін', 'Європа'], ['Хорватія', 'Загреб', 'Європа'], ['Румунія', 'Бухарест', 'Європа'],
+      ['Болгарія', 'Софія', 'Європа'], ['Литва', 'Вільнюс', 'Європа'], ['Латвія', 'Рига', 'Європа'],
+      ['Естонія', 'Таллінн', 'Європа'], ['Японія', 'Токіо', 'Азія'], ['Південна Корея', 'Сеул', 'Азія'],
+      ['Китай', 'Пекін', 'Азія'], ['Індія', 'Нью-Делі', 'Азія'], ['Таїланд', 'Бангкок', 'Азія'],
+      ['Туреччина', 'Анкара', 'Азія'], ['Грузія', 'Тбілісі', 'Азія'], ['Єгипет', 'Каїр', 'Африка'],
+      ['Марокко', 'Рабат', 'Африка'], ['Кенія', 'Найробі', 'Африка'], ['Канада', 'Оттава', 'Північна Америка'],
+      ['США', 'Вашингтон', 'Північна Америка'], ['Мексика', 'Мехіко', 'Північна Америка'],
+      ['Бразилія', 'Бразиліа', 'Південна Америка'], ['Аргентина', 'Буенос-Айрес', 'Південна Америка'],
+      ['Перу', 'Ліма', 'Південна Америка'], ['Австралія', 'Канберра', 'Австралія'],
+      ['Нова Зеландія', 'Веллінгтон', 'Океанія']
+    ];
+
+    const PROC_UA_REGIONS = [
+      ['Закарпатської', 'Ужгород'], ['Волинської', 'Луцьк'], ['Івано-Франківської', 'Івано-Франківськ'],
+      ['Львівської', 'Львів'], ['Тернопільської', 'Тернопіль'], ['Чернівецької', 'Чернівці'],
+      ['Рівненської', 'Рівне'], ['Хмельницької', 'Хмельницький'], ['Житомирської', 'Житомир'],
+      ['Вінницької', 'Вінниця'], ['Черкаської', 'Черкаси'], ['Кіровоградської', 'Кропивницький'],
+      ['Полтавської', 'Полтава'], ['Сумської', 'Суми'], ['Чернігівської', 'Чернігів'],
+      ['Одеської', 'Одеса'], ['Миколаївської', 'Миколаїв'], ['Херсонської', 'Херсон'],
+      ['Запорізької', 'Запоріжжя'], ['Дніпропетровської', 'Дніпро'], ['Харківської', 'Харків']
+    ];
+
+    const PROC_ANIMALS = [
+      { name: 'Гепард', speed: 112, weight: 55, life: 12 },
+      { name: 'Африканський слон', speed: 40, weight: 6000, life: 65 },
+      { name: 'Синій кит', speed: 35, weight: 150000, life: 85 },
+      { name: 'Галапагоська черепаха', speed: 1, weight: 250, life: 150 },
+      { name: 'Лев', speed: 80, weight: 190, life: 15 },
+      { name: 'Жираф', speed: 60, weight: 1200, life: 25 },
+      { name: 'Бурий ведмідь', speed: 50, weight: 350, life: 25 },
+      { name: 'Страус', speed: 70, weight: 120, life: 40 },
+      { name: 'Кенгуру', speed: 65, weight: 75, life: 20 },
+      { name: 'Дельфін', speed: 55, weight: 200, life: 45 },
+      { name: 'Вовк', speed: 60, weight: 45, life: 13 },
+      { name: 'Заєць', speed: 72, weight: 4, life: 9 },
+      { name: 'Імператорський пінгвін', speed: 9, weight: 35, life: 20 },
+      { name: 'Крокодил', speed: 30, weight: 500, life: 70 },
+      { name: 'Коала', speed: 10, weight: 10, life: 15 },
+      { name: 'Колібрі', speed: 48, weight: 0.005, life: 5 },
+      { name: 'Сапсан (сокіл)', speed: 320, weight: 1, life: 15 },
+      { name: 'Домашній кіт', speed: 48, weight: 4.5, life: 16 }
+    ];
+
+    const PROC_CINEMA_PAIRS = [
+      ['Олаф', '«Крижане серце»'], ['Шрек', '«Шрек»'], ['Сімба', '«Король Лев»'],
+      ['Мавка', '«Мавка. Лісова пісня»'], ['Вуді', '«Історія іграшок»'], ['Немо', '«У пошуках Немо»'],
+      ['Блискавка Макквін', '«Тачки»'], ['Ремі (щурик-кухар)', '«Рататуй»'], ['Панда По', '«Кунг-фу Панда»'],
+      ['Сід (лінивець)', '«Льодовиковий період»'], ['Алекс (лев із Нью-Йорка)', '«Мадагаскар»'],
+      ['Гаррі Поттер', '«Гаррі Поттер»'], ['Кевін Маккаллістер', '«Сам удома»'],
+      ['Грінч', '«Як Грінч украв Різдво»'], ['Джуді Гопс (зайчиха-поліцейська)', '«Зоотрополіс»'],
+      ['Беззубик (дракон)', '«Як приборкати дракона»'], ['Мігель (юний музикант)', '«Коко»'],
+      ['Рапунцель', '«Заплутана історія»'], ['Аладдін', '«Аладдін»'], ['Валл-І', '«ВАЛЛ·І»']
+    ];
+
+    const PROC_MONTHS = [
+      ['Січень', 31], ['Березень', 31], ['Квітень', 30], ['Травень', 31],
+      ['Червень', 30], ['Липень', 31], ['Серпень', 31], ['Вересень', 30],
+      ['Жовтень', 31], ['Листопад', 30], ['Грудень', 31]
+    ];
+
+    function genOneProcedural(topic) {
+      const uid = 'gen_' + Math.random().toString(36).slice(2, 9);
+      const pickTopic = topic === 'all'
+        ? ['world', 'ua', 'nature', 'cinema', 'math', 'xmas'][Math.floor(Math.random() * 6)]
+        : topic;
+
+      if (pickTopic === 'ua') {
+        const subset = shuffle(PROC_UA_REGIONS).slice(0, 4);
+        const target = subset[0];
+        const askCity = Math.random() < 0.65;
+        if (askCity) {
+          return {
+            id: uid, type: 'qa', topic: 'ua',
+            question: `Яке місто є обласним центром ${target[0]} області України?`,
+            options: subset.map(x => x[1]),
+            correct: 0,
+            fact: `Обласним центром ${target[0]} області є місто ${target[1]}!`
+          };
+        }
+        return {
+          id: uid, type: 'qa', topic: 'ua',
+          question: `Центром якої області України є місто ${target[1]}?`,
+          options: subset.map(x => x[0].replace(/ої$/, 'а') + ' область'),
+          correct: 0,
+          fact: `Місто ${target[1]} — адміністративний центр ${target[0]} області.`
+        };
+      }
+
+      if (pickTopic === 'cinema') {
+        const subset = shuffle(PROC_CINEMA_PAIRS).slice(0, 4);
+        const target = subset[0];
+        if (Math.random() < 0.5) {
+          return {
+            id: uid, type: 'qa', topic: 'cinema',
+            question: `Із якого фільму чи мультфільму персонаж ${target[0]}?`,
+            options: subset.map(x => x[1]),
+            correct: 0,
+            fact: `${target[0]} — один із головних героїв у стрічці ${target[1]}!`
+          };
+        }
+        return {
+          id: uid, type: 'qa', topic: 'cinema',
+          question: `Хто з цих героїв з’являється у стрічці ${target[1]}?`,
+          options: subset.map(x => x[0]),
+          correct: 0,
+          fact: `Саме ${target[0]} запам’ятався глядачам у ${target[1]}!`
+        };
+      }
+
+      if (pickTopic === 'nature') {
+        const mode = Math.floor(Math.random() * 3);
+        const pool = shuffle(PROC_ANIMALS).slice(0, 4);
+        if (mode === 0) {
+          const sorted = pool.slice().sort((a, b) => b.speed - a.speed);
+          if (sorted[0].speed !== sorted[1].speed) {
+            return {
+              id: uid, type: 'qa', topic: 'nature',
+              question: 'Хто з цих тварин може розганятися найшвидше?',
+              options: sorted.map(a => a.name),
+              correct: 0,
+              fact: `${sorted[0].name} розвиває швидкість до ${sorted[0].speed} км/год (для порівняння: ${sorted[1].name} — близько ${sorted[1].speed} км/год).`
+            };
+          }
+        }
+        if (mode === 1) {
+          const sorted = pool.slice().sort((a, b) => b.weight - a.weight);
+          if (sorted[0].weight !== sorted[1].weight) {
+            return {
+              id: uid, type: 'qa', topic: 'nature',
+              question: 'Хто з цих тварин має найбільшу середню вагу?',
+              options: sorted.map(a => a.name),
+              correct: 0,
+              fact: `Середня вага (${sorted[0].name}) — близько ${sorted[0].weight >= 1000 ? (sorted[0].weight / 1000) + ' т' : sorted[0].weight + ' кг'}!`
+            };
+          }
+        }
+        const sorted = pool.slice().sort((a, b) => b.life - a.life);
+        return {
+          id: uid, type: 'qa', topic: 'nature',
+          question: 'Хто з цих тварин зазвичай живе найдовше?',
+          options: sorted.map(a => a.name),
+          correct: 0,
+          fact: `${sorted[0].name} може прожити до ${sorted[0].life} років!`
+        };
+      }
+
+      if (pickTopic === 'math' || pickTopic === 'xmas') {
+        const kind = pickTopic === 'xmas' ? (Math.random() < 0.5 ? 4 : 5) : Math.floor(Math.random() * 6);
+        if (kind === 0) {
+          const hrs = 2 + Math.floor(Math.random() * 5);
+          const mins = [10, 15, 20, 25, 30, 40, 45][Math.floor(Math.random() * 7)];
+          const ans = hrs * 60 + mins;
+          const opts = [ans, ans + 10, ans - 10, ans + 30].map(n => `${n} хв`);
+          return {
+            id: uid, type: 'qa', topic: 'math',
+            question: `Скільки всього хвилин у ${hrs} годинах і ${mins} хвилинах?`,
+            options: opts,
+            correct: 0,
+            fact: `${hrs} × 60 = ${hrs * 60}, плюс ще ${mins} хвилин — разом рівно ${ans} хвилин!`
+          };
+        }
+        if (kind === 1) {
+          const cats = 2 + Math.floor(Math.random() * 5);
+          const chicks = 2 + Math.floor(Math.random() * 6);
+          const ans = cats * 4 + chicks * 2;
+          const opts = [ans, ans + 2, ans - 2, ans + 4].map(n => `${n} лапок`);
+          return {
+            id: uid, type: 'qa', topic: 'math',
+            question: `Скільки всього лапок разом у ${cats} котиків та ${chicks} курчат?`,
+            options: opts,
+            correct: 0,
+            fact: `У котиків по 4 лапки (${cats * 4}), у курчат по 2 (${chicks * 2}) — разом ${ans}!`
+          };
+        }
+        if (kind === 2) {
+          const step = [3, 4, 5, 6, 7, 8, 9][Math.floor(Math.random() * 7)];
+          const start = 2 + Math.floor(Math.random() * 9);
+          const seq = [0, 1, 2, 3, 4].map(i => start + i * step);
+          const ans = seq[3];
+          const opts = [ans, ans + step, ans - 1, ans + 2].map(String);
+          return {
+            id: uid, type: 'qa', topic: 'math',
+            question: `Яке число пропущено в ряду: ${seq[0]}, ${seq[1]}, ${seq[2]}, ?, ${seq[4]}`,
+            options: opts,
+            correct: 0,
+            fact: `Кожне наступне число збільшується на +${step}, тому пропущене число — ${ans}!`
+          };
+        }
+        if (kind === 3) {
+          const [m1, m2] = shuffle(PROC_MONTHS).slice(0, 2);
+          const ans = m1[1] + m2[1];
+          const opts = [`${ans} днів`, `${ans - 1} днів`, `${ans + 1} днів`, `${ans - 2} днів`];
+          return {
+            id: uid, type: 'qa', topic: 'math',
+            question: `Скільки всього днів разом у місяцях ${m1[0]} та ${m2[0]}?`,
+            options: opts,
+            correct: 0,
+            fact: `У місяці ${m1[0]} — ${m1[1]} день, а у місяці ${m2[0]} — ${m2[1]}, разом рівно ${ans}!`
+          };
+        }
+        if (kind === 4) {
+          const nowH = 10 + Math.floor(Math.random() * 11); // 10..20
+          const addH = 5 + Math.floor(Math.random() * 9);  // 5..13
+          const resH = (nowH + addH) % 24;
+          const fmt = h => `${String(h).padStart(2, '0')}:00`;
+          const opts = [resH, (resH + 1) % 24, (resH + 23) % 24, (resH + 2) % 24].map(fmt);
+          return {
+            id: uid, type: 'qa', topic: pickTopic,
+            question: `Якщо зараз на годиннику ${fmt(nowH)}, котра година буде через ${addH} годин?`,
+            options: opts,
+            correct: 0,
+            fact: `${nowH} + ${addH} = ${nowH + addH}, а після опівночі відлік іде по колу 24 годин — виходить ${fmt(resH)}!`
+          };
+        }
+        // kind === 5 (winter/gift math)
+        const guests = 4 + Math.floor(Math.random() * 6);
+        const perGuest = 2 + Math.floor(Math.random() * 4);
+        const extra = 1 + Math.floor(Math.random() * 3);
+        const ans = guests * perGuest + extra;
+        const opts = [ans, ans - extra, ans + perGuest, ans + 2].map(n => `${n} мандаринів`);
+        return {
+          id: uid, type: 'qa', topic: pickTopic,
+          question: `На святковому столі для ${guests} гостей поклали по ${perGuest} мандарини і ще ${extra} про запас. Скільки всього мандаринів?`,
+          options: opts,
+          correct: 0,
+          fact: `${guests} × ${perGuest} = ${guests * perGuest}, плюс ${extra} про запас — разом ${ans}!`
+        };
+      }
+
+      // Default: world geography (capitals & continents)
+      const subset = shuffle(PROC_CAPITALS).slice(0, 4);
+      const target = subset[0];
+      const askCap = Math.random() < 0.55;
+      if (askCap) {
+        return {
+          id: uid, type: 'qa', topic: 'world',
+          question: `Яке місто є столицею країни ${target[0]}?`,
+          options: subset.map(x => x[1]),
+          correct: 0,
+          fact: `Столиця країни ${target[0]} — ${target[1]} (${target[2]}).`
+        };
+      }
+      return {
+        id: uid, type: 'qa', topic: 'world',
+        question: `Столицею якої країни є місто ${target[1]}?`,
+        options: subset.map(x => x[0]),
+        correct: 0,
+        fact: `${target[1]} — столиця країни ${target[0]}!`
+      };
+    }
+
+    function generateProceduralQuestions(needed, topic, existingKeysSet = new Set()) {
+      const out = [];
+      let guard = 0;
+      while (out.length < needed && guard < needed * 25) {
+        guard++;
+        const q = genOneProcedural(topic);
+        const sig = q.question + '|' + q.options.slice().sort().join(',');
+        if (!existingKeysSet.has(sig) && new Set(q.options).size === q.options.length) {
+          existingKeysSet.add(sig);
+          out.push(q);
+        }
+      }
+      return out;
+    }
+
+    /* =========================================================================
      * 4. WEB AUDIO API SOUND ENGINE (zero external mp3)
      * ========================================================================= */
     const SFX = (() => {
@@ -3504,9 +3813,11 @@
         peerStatus: 'connecting', // connecting | ready | error
         phase: 'lobby', // lobby | question | reveal | progress | finale
         settings: {
-          mode: 'mix', // qa | photo | mix
-          count: 10,   // 5 | 10 | 15
+          mode: 'mix', // qa | photo | order | mix
+          topic: 'all', // all | ua | xmas | cinema | nature | world | math
+          count: 10,   // 5 | 10 | 15 | 20 | 30
           timerSeconds: 20, // 15 | 20 | 30 | 45 | 0 (disabled)
+          bonusEnabled: true,
           autoAdvance: false
         },
         players: [], // { id, name, avatarId, color, score, prevScore, isVip, connected, answered, lastChoice, lastCorrect }
@@ -3669,24 +3980,56 @@
         return picked;
       }
 
+      function topicLabel(tp) {
+        return t('topic_' + (tp || 'all'));
+      }
+
       function buildDeck() {
         const seenSet = loadSeenIds();
         const count = state.settings.count;
+        const topic = state.settings.topic || 'all';
+        const usedTexts = new Set();
         let selected = [];
 
+        const drawQaWithGenerator = (needed) => {
+          if (needed <= 0) return [];
+          if (topic === 'math') {
+            return generateProceduralQuestions(needed, 'math', usedTexts);
+          }
+          const matchingCurated = topic === 'all'
+            ? QUESTIONS_QA
+            : QUESTIONS_QA.filter(q => inferQaTopic(q) === topic);
+
+          // Always sprinkle ~25% freshly generated procedural questions so every game has brand-new surprises,
+          // and auto-generate the rest whenever a topic has fewer curated items than requested!
+          const freshUnseenCount = matchingCurated.filter(q => !seenSet.has(q.id)).length;
+          const genReserve = Math.max(needed - freshUnseenCount, Math.floor(needed * 0.25));
+          const curatedNeed = Math.max(0, Math.min(needed - genReserve, matchingCurated.length));
+
+          const pickedCurated = curatedNeed > 0 ? drawFresh(matchingCurated, curatedNeed, seenSet) : [];
+          pickedCurated.forEach(q => usedTexts.add(q.question));
+
+          const stillNeed = needed - pickedCurated.length;
+          const generated = stillNeed > 0 ? generateProceduralQuestions(stillNeed, topic, usedTexts) : [];
+          return shuffle([...pickedCurated, ...generated]);
+        };
+
         if (state.settings.mode === 'qa') {
-          selected = drawFresh(QUESTIONS_QA, Math.min(count, QUESTIONS_QA.length), seenSet);
+          selected = drawQaWithGenerator(count);
         } else if (state.settings.mode === 'photo') {
-          selected = drawFresh(QUESTIONS_LOCATIONS, Math.min(count, QUESTIONS_LOCATIONS.length), seenSet);
+          const photoPool = topic === 'ua'
+            ? QUESTIONS_LOCATIONS.filter(q => q.id.startsWith('loc_ua_'))
+            : QUESTIONS_LOCATIONS;
+          selected = drawFresh(photoPool.length >= count ? photoPool : QUESTIONS_LOCATIONS, Math.min(count, QUESTIONS_LOCATIONS.length), seenSet);
         } else if (state.settings.mode === 'order') {
           selected = drawFresh(QUESTIONS_ORDER, Math.min(count, QUESTIONS_ORDER.length), seenSet);
         } else {
-          const orderTarget = Math.min(Math.max(1, Math.round(count * 0.25)), QUESTIONS_ORDER.length);
-          const photoTarget = Math.min(Math.round(count * 0.3), QUESTIONS_LOCATIONS.length);
-          const qaTarget = Math.min(count - photoTarget - orderTarget, QUESTIONS_QA.length);
+          const orderTarget = Math.min(Math.max(1, Math.round(count * 0.2)), QUESTIONS_ORDER.length);
+          const photoTarget = Math.min(Math.round(count * 0.25), QUESTIONS_LOCATIONS.length);
+          const qaTarget = Math.max(1, count - photoTarget - orderTarget);
           const pickedOrder = drawFresh(QUESTIONS_ORDER, orderTarget, seenSet);
           const pickedPhoto = drawFresh(QUESTIONS_LOCATIONS, photoTarget, seenSet);
-          const pickedQa = drawFresh(QUESTIONS_QA, qaTarget, seenSet);
+          const pickedQa = drawQaWithGenerator(qaTarget);
           selected = shuffle([...pickedQa, ...pickedPhoto, ...pickedOrder]);
         }
 
@@ -4032,6 +4375,7 @@
       function advanceAfterProgress() {
         clearTimers();
         if (
+          state.settings.bonusEnabled &&
           state.phase === 'progress' &&
           (state.currentIndex + 1) % 5 === 0 &&
           !state.bonusDoneForIndex[state.currentIndex]
@@ -4173,8 +4517,10 @@
         if (data.type === 'vip_settings' && player.isVip && state.phase === 'lobby') {
           const s = data.settings || {};
           if (['qa', 'photo', 'order', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
-          if ([5, 10, 15].includes(Number(s.count))) state.settings.count = Number(s.count);
+          if (['all', 'ua', 'xmas', 'cinema', 'nature', 'world', 'math'].includes(s.topic)) state.settings.topic = s.topic;
+          if ([5, 10, 15, 20, 30].includes(Number(s.count))) state.settings.count = Number(s.count);
           if ([0, 15, 20, 30, 45].includes(Number(s.timerSeconds))) state.settings.timerSeconds = Number(s.timerSeconds);
+          if (typeof s.bonusEnabled === 'boolean') state.settings.bonusEnabled = s.bonusEnabled;
           if (typeof s.autoAdvance === 'boolean') state.settings.autoAdvance = s.autoAdvance;
           updateLobbySettingsDOM();
           broadcastState();
@@ -4336,10 +4682,13 @@
       }
 
       function renderLobbySettingsHtml() {
+        const showTopic = state.settings.mode === 'qa' || state.settings.mode === 'mix';
         return `
           <div class="setting-chip">${esc(t('modeLabel'))}: <span>${esc(modeLabel(state.settings.mode))}</span></div>
+          ${showTopic ? `<div class="setting-chip">${esc(t('topicLabel'))}: <span>${esc(topicLabel(state.settings.topic))}</span></div>` : ''}
           <div class="setting-chip">${esc(t('questionsCountLabel'))}: <span>${state.settings.count}</span></div>
           <div class="setting-chip">${esc(t('timerSettingLabel'))}: <span>${esc(timerSettingDisplay(state.settings.timerSeconds))}</span></div>
+          <div class="setting-chip">⚡ Бонуси: <span>${esc(state.settings.bonusEnabled ? t('autoAdvanceOn') : t('autoAdvanceOff'))}</span></div>
           <div class="setting-chip">${esc(t('autoAdvanceLabel'))}: <span>${esc(state.settings.autoAdvance ? t('autoAdvanceOn') : t('autoAdvanceOff'))}</span></div>`;
       }
 
@@ -4808,8 +5157,10 @@
           g.me.score,
           g.phase === 'lobby' ? g.playersCount : 0,
           g.phase === 'lobby' ? g.settings.mode : '',
+          g.phase === 'lobby' ? g.settings.topic : '',
           g.phase === 'lobby' ? g.settings.count : 0,
           g.phase === 'lobby' ? g.settings.timerSeconds : 0,
+          g.phase === 'lobby' ? g.settings.bonusEnabled : false,
           g.phase === 'lobby' ? g.settings.autoAdvance : false,
           g.phase === 'bonus' && g.bonus ? `${g.bonus.kind}:${g.bonus.stage}:${g.bonus.isWinner}` : '',
           pState.bonusReflexDone,
@@ -5240,10 +5591,20 @@
                   <button type="button" class="seg-btn ${g.settings.mode === 'mix' ? 'active' : ''}" data-mode="mix">🎲 ${esc(t('modeMixShort'))}</button>
                 </div>
               </div>
+              ${(g.settings.mode === 'qa' || g.settings.mode === 'mix') ? `
+                <div>
+                  <div class="field-label">${esc(t('topicLabel'))}</div>
+                  <div class="topic-grid">
+                    ${['all', 'ua', 'xmas', 'cinema', 'nature', 'world', 'math'].map(tp => `
+                      <button type="button" class="seg-btn ${(g.settings.topic || 'all') === tp ? 'active' : ''}" data-topic="${tp}">${esc(t('topic_' + tp))}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
               <div>
                 <div class="field-label">${esc(t('questionsCountLabel'))}</div>
-                <div class="seg-group">
-                  ${[5, 10, 15].map(n => `
+                <div class="seg-group cols-5">
+                  ${[5, 10, 15, 20, 30].map(n => `
                     <button type="button" class="seg-btn ${g.settings.count === n ? 'active' : ''}" data-count="${n}">${n}</button>
                   `).join('')}
                 </div>
@@ -5255,6 +5616,10 @@
                     <button type="button" class="seg-btn ${Number(g.settings.timerSeconds) === sec ? 'active' : ''}" data-timer="${sec}">${esc(sec === 0 ? t('timerOffShort') : t('timerSecShort', { s: sec }))}</button>
                   `).join('')}
                 </div>
+              </div>
+              <div class="toggle-row">
+                <span>⚡ ${esc(t('bonusToggleLabel'))}</span>
+                <button type="button" id="vip-bonus-toggle" class="switch-btn ${g.settings.bonusEnabled !== false ? 'on' : ''}" aria-label="Бонус-ігри"></button>
               </div>
               <div class="toggle-row">
                 <span>⏱ ${esc(t('autoAdvanceLabel'))}</span>
@@ -5559,12 +5924,19 @@
         app.querySelectorAll('[data-mode]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ mode: btn.dataset.mode }));
         });
+        app.querySelectorAll('[data-topic]').forEach(btn => {
+          btn.addEventListener('click', () => updateVipSettings({ topic: btn.dataset.topic }));
+        });
         app.querySelectorAll('[data-count]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ count: Number(btn.dataset.count) }));
         });
         app.querySelectorAll('[data-timer]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ timerSeconds: Number(btn.dataset.timer) }));
         });
+        const bonusToggleBtn = document.getElementById('vip-bonus-toggle');
+        if (bonusToggleBtn) {
+          bonusToggleBtn.addEventListener('click', () => updateVipSettings({ bonusEnabled: !(g.settings.bonusEnabled !== false) }));
+        }
         const autoBtn = document.getElementById('vip-auto-toggle');
         if (autoBtn) {
           autoBtn.addEventListener('click', () => updateVipSettings({ autoAdvance: !g.settings.autoAdvance }));
