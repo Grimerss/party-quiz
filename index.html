@@ -3813,8 +3813,7 @@
         peerStatus: 'connecting', // connecting | ready | error
         phase: 'lobby', // lobby | question | reveal | progress | finale
         settings: {
-          mode: 'mix', // qa | photo | order | mix
-          topic: 'all', // all | ua | xmas | cinema | nature | world | math
+          mode: 'mix', // qa | photo | mix
           count: 10,   // 5 | 10 | 15 | 20 | 30
           timerSeconds: 20, // 15 | 20 | 30 | 45 | 0 (disabled)
           bonusEnabled: true,
@@ -3980,52 +3979,38 @@
         return picked;
       }
 
-      function topicLabel(tp) {
-        return t('topic_' + (tp || 'all'));
-      }
-
       function buildDeck() {
         const seenSet = loadSeenIds();
         const count = state.settings.count;
-        const topic = state.settings.topic || 'all';
         const usedTexts = new Set();
         let selected = [];
 
         const drawQaWithGenerator = (needed) => {
           if (needed <= 0) return [];
-          if (topic === 'math') {
-            return generateProceduralQuestions(needed, 'math', usedTexts);
-          }
-          const matchingCurated = topic === 'all'
-            ? QUESTIONS_QA
-            : QUESTIONS_QA.filter(q => inferQaTopic(q) === topic);
-
-          // Always sprinkle ~25% freshly generated procedural questions so every game has brand-new surprises,
-          // and auto-generate the rest whenever a topic has fewer curated items than requested!
-          const freshUnseenCount = matchingCurated.filter(q => !seenSet.has(q.id)).length;
+          const freshUnseenCount = QUESTIONS_QA.filter(q => !seenSet.has(q.id)).length;
           const genReserve = Math.max(needed - freshUnseenCount, Math.floor(needed * 0.25));
-          const curatedNeed = Math.max(0, Math.min(needed - genReserve, matchingCurated.length));
+          const curatedNeed = Math.max(0, Math.min(needed - genReserve, QUESTIONS_QA.length));
 
-          const pickedCurated = curatedNeed > 0 ? drawFresh(matchingCurated, curatedNeed, seenSet) : [];
-          pickedCurated.forEach(q => usedTexts.add(q.question));
+          const pickedCurated = curatedNeed > 0 ? drawFresh(QUESTIONS_QA, curatedNeed, seenSet) : [];
+          pickedCurated.forEach(q => usedTexts.add(q.question + '|' + q.options.slice().sort().join(',')));
 
           const stillNeed = needed - pickedCurated.length;
-          const generated = stillNeed > 0 ? generateProceduralQuestions(stillNeed, topic, usedTexts) : [];
+          const generated = stillNeed > 0 ? generateProceduralQuestions(stillNeed, 'all', usedTexts) : [];
           return shuffle([...pickedCurated, ...generated]);
         };
 
         if (state.settings.mode === 'qa') {
-          selected = drawQaWithGenerator(count);
-        } else if (state.settings.mode === 'photo') {
-          const photoPool = topic === 'ua'
-            ? QUESTIONS_LOCATIONS.filter(q => q.id.startsWith('loc_ua_'))
-            : QUESTIONS_LOCATIONS;
-          selected = drawFresh(photoPool.length >= count ? photoPool : QUESTIONS_LOCATIONS, Math.min(count, QUESTIONS_LOCATIONS.length), seenSet);
-        } else if (state.settings.mode === 'order') {
-          selected = drawFresh(QUESTIONS_ORDER, Math.min(count, QUESTIONS_ORDER.length), seenSet);
-        } else {
+          // Sequence (1 -> 4) is one of the question types inside Q&A!
           const orderTarget = Math.min(Math.max(1, Math.round(count * 0.2)), QUESTIONS_ORDER.length);
-          const photoTarget = Math.min(Math.round(count * 0.25), QUESTIONS_LOCATIONS.length);
+          const qaTarget = Math.max(1, count - orderTarget);
+          const pickedOrder = drawFresh(QUESTIONS_ORDER, orderTarget, seenSet);
+          const pickedQa = drawQaWithGenerator(qaTarget);
+          selected = shuffle([...pickedQa, ...pickedOrder]);
+        } else if (state.settings.mode === 'photo') {
+          selected = drawFresh(QUESTIONS_LOCATIONS, Math.min(count, QUESTIONS_LOCATIONS.length), seenSet);
+        } else {
+          const orderTarget = Math.min(Math.max(1, Math.round(count * 0.18)), QUESTIONS_ORDER.length);
+          const photoTarget = Math.min(Math.round(count * 0.28), QUESTIONS_LOCATIONS.length);
           const qaTarget = Math.max(1, count - photoTarget - orderTarget);
           const pickedOrder = drawFresh(QUESTIONS_ORDER, orderTarget, seenSet);
           const pickedPhoto = drawFresh(QUESTIONS_LOCATIONS, photoTarget, seenSet);
@@ -4516,8 +4501,7 @@
 
         if (data.type === 'vip_settings' && player.isVip && state.phase === 'lobby') {
           const s = data.settings || {};
-          if (['qa', 'photo', 'order', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
-          if (['all', 'ua', 'xmas', 'cinema', 'nature', 'world', 'math'].includes(s.topic)) state.settings.topic = s.topic;
+          if (['qa', 'photo', 'mix'].includes(s.mode)) state.settings.mode = s.mode;
           if ([5, 10, 15, 20, 30].includes(Number(s.count))) state.settings.count = Number(s.count);
           if ([0, 15, 20, 30, 45].includes(Number(s.timerSeconds))) state.settings.timerSeconds = Number(s.timerSeconds);
           if (typeof s.bonusEnabled === 'boolean') state.settings.bonusEnabled = s.bonusEnabled;
@@ -4682,10 +4666,8 @@
       }
 
       function renderLobbySettingsHtml() {
-        const showTopic = state.settings.mode === 'qa' || state.settings.mode === 'mix';
         return `
           <div class="setting-chip">${esc(t('modeLabel'))}: <span>${esc(modeLabel(state.settings.mode))}</span></div>
-          ${showTopic ? `<div class="setting-chip">${esc(t('topicLabel'))}: <span>${esc(topicLabel(state.settings.topic))}</span></div>` : ''}
           <div class="setting-chip">${esc(t('questionsCountLabel'))}: <span>${state.settings.count}</span></div>
           <div class="setting-chip">${esc(t('timerSettingLabel'))}: <span>${esc(timerSettingDisplay(state.settings.timerSeconds))}</span></div>
           <div class="setting-chip">⚡ Бонуси: <span>${esc(state.settings.bonusEnabled ? t('autoAdvanceOn') : t('autoAdvanceOff'))}</span></div>
@@ -5157,7 +5139,6 @@
           g.me.score,
           g.phase === 'lobby' ? g.playersCount : 0,
           g.phase === 'lobby' ? g.settings.mode : '',
-          g.phase === 'lobby' ? g.settings.topic : '',
           g.phase === 'lobby' ? g.settings.count : 0,
           g.phase === 'lobby' ? g.settings.timerSeconds : 0,
           g.phase === 'lobby' ? g.settings.bonusEnabled : false,
@@ -5584,23 +5565,12 @@
             <div class="vip-setup-box">
               <div>
                 <div class="field-label">${esc(t('modeLabel'))}</div>
-                <div class="seg-group cols-2">
+                <div class="seg-group">
                   <button type="button" class="seg-btn ${g.settings.mode === 'qa' ? 'active' : ''}" data-mode="qa">💡 ${esc(t('modeQAShort'))}</button>
                   <button type="button" class="seg-btn ${g.settings.mode === 'photo' ? 'active' : ''}" data-mode="photo">🗺️ ${esc(t('modePhotoShort'))}</button>
-                  <button type="button" class="seg-btn ${g.settings.mode === 'order' ? 'active' : ''}" data-mode="order">🔢 ${esc(t('modeOrderShort'))}</button>
                   <button type="button" class="seg-btn ${g.settings.mode === 'mix' ? 'active' : ''}" data-mode="mix">🎲 ${esc(t('modeMixShort'))}</button>
                 </div>
               </div>
-              ${(g.settings.mode === 'qa' || g.settings.mode === 'mix') ? `
-                <div>
-                  <div class="field-label">${esc(t('topicLabel'))}</div>
-                  <div class="topic-grid">
-                    ${['all', 'ua', 'xmas', 'cinema', 'nature', 'world', 'math'].map(tp => `
-                      <button type="button" class="seg-btn ${(g.settings.topic || 'all') === tp ? 'active' : ''}" data-topic="${tp}">${esc(t('topic_' + tp))}</button>
-                    `).join('')}
-                  </div>
-                </div>
-              ` : ''}
               <div>
                 <div class="field-label">${esc(t('questionsCountLabel'))}</div>
                 <div class="seg-group cols-5">
@@ -5923,9 +5893,6 @@
 
         app.querySelectorAll('[data-mode]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ mode: btn.dataset.mode }));
-        });
-        app.querySelectorAll('[data-topic]').forEach(btn => {
-          btn.addEventListener('click', () => updateVipSettings({ topic: btn.dataset.topic }));
         });
         app.querySelectorAll('[data-count]').forEach(btn => {
           btn.addEventListener('click', () => updateVipSettings({ count: Number(btn.dataset.count) }));
