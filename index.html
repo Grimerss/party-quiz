@@ -1646,9 +1646,12 @@
         avatarLabel: 'Обери персонажа',
         joinButton: 'УВІЙТИ В ГРУ',
         joiningButton: 'Підключаємося...',
+        joiningStepServer: '1/3 Підключення до сервера…',
+        joiningStepRoom: '2/3 З’єднання з кімнатою…',
+        joiningStepHandshake: '3/3 Входимо в гру…',
         errBadCode: 'Введи 4-значний код кімнати з екрана ноутбука.',
         errBadName: 'Напиши своє ім’я (від 1 до 16 символів).',
-        errConnect: 'Не вдалося підключитися. Перевір код, підключись до того ж Wi-Fi, що й ноутбук, вимкни VPN і спробуй ще раз.',
+        errConnect: 'Не вдалося підключитися. Перевір код, підключись до Wi-Fi (як на ноутбуці) або спробуй натиснути «Увійти» ще раз.',
         reconnecting: 'Зв’язок перервався — перепідключаємося до кімнати…',
         inLobbyWait: 'Ти в грі! Чекаємо, поки VIP запустить вікторину…',
         inLobbyVip: 'Ти — VIP-ведучий! Обери налаштування та натисни «Почати гру».',
@@ -1693,9 +1696,9 @@
 
     function t(key, vars = {}) {
       const dict = I18N[ACTIVE_LANG] || I18N.uk;
-      let str = dict[key] ?? key;
+      let str = dict[key] !== undefined ? dict[key] : key;
       for (const [k, v] of Object.entries(vars)) {
-        str = str.replaceAll(`{${k}}`, String(v));
+        str = str.split(`{${k}}`).join(String(v));
       }
       return str;
     }
@@ -2711,8 +2714,28 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: 'stun:stun.relay.metered.ca:80' },
+          {
+            urls: 'turn:global.relay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:global.relay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ],
         iceCandidatePoolSize: 4
       }
@@ -3649,6 +3672,7 @@
         avatarId: (saved && saved.avatarId) || AVATARS[0].id,
         joined: false,
         connecting: false,
+        connectStatus: '',
         reconnecting: false,
         error: '',
         confirmLobbyExit: false,
@@ -3664,7 +3688,7 @@
 
       function getPlayerRenderKey() {
         const g = pState.game;
-        if (!pState.joined || !g) return `join|${pState.connecting}|${pState.error}`;
+        if (!pState.joined || !g) return `join|${pState.connecting}|${pState.connectStatus}|${pState.error}`;
         return [
           g.phase,
           g.currentIndex,
@@ -3740,6 +3764,7 @@
         saveSession();
         pState.error = '';
         pState.connecting = !pState.joined;
+        pState.connectStatus = t('joiningStepServer');
         renderPlayer();
 
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -3749,9 +3774,22 @@
         if (typeof Peer === 'undefined') {
           pState.error = t('errConnect');
           pState.connecting = false;
+          pState.connectStatus = '';
           renderPlayer();
           return;
         }
+
+        // Always start from a clean Peer if not yet joined and previous peer is stuck/disconnected
+        if (!pState.joined && peer && (!peer.open || peer.disconnected)) {
+          try { peer.destroy(); } catch (e) {}
+          peer = null;
+        }
+
+        const setStepText = (txt) => {
+          pState.connectStatus = txt;
+          const btn = document.getElementById('join-submit-btn');
+          if (btn && pState.connecting) btn.textContent = txt;
+        };
 
         const sendJoinPayload = () => {
           sendToHost({
@@ -3763,6 +3801,7 @@
         };
 
         const openConnection = () => {
+          setStepText(t('joiningStepRoom'));
           if (conn) {
             try { conn.close(); } catch (e) {}
           }
@@ -3776,7 +3815,10 @@
               if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
               if (!pState.joined) {
                 try { if (conn) conn.close(); } catch (e) {}
+                try { if (peer) peer.destroy(); } catch (e) {}
+                peer = null;
                 pState.connecting = false;
+                pState.connectStatus = '';
                 pState.error = t('errConnect');
                 renderPlayer();
               } else {
@@ -3786,6 +3828,7 @@
           }, 15000);
 
           conn.on('open', () => {
+            setStepText(t('joiningStepHandshake'));
             sendJoinPayload();
             // Repeat join briefly until host confirms with state (prevents rare handshake race)
             if (joinRetryTimer) clearInterval(joinRetryTimer);
@@ -3811,6 +3854,7 @@
               const prevPhase = pState.game ? pState.game.phase : null;
               pState.joined = true;
               pState.connecting = false;
+              pState.connectStatus = '';
               pState.reconnecting = false;
               pState.error = '';
               pState.game = msg.state;
@@ -3848,7 +3892,10 @@
               renderPlayer();
               scheduleReconnect();
             } else {
+              try { if (peer) peer.destroy(); } catch (e) {}
+              peer = null;
               pState.connecting = false;
+              pState.connectStatus = '';
               pState.error = t('errConnect');
               renderPlayer();
             }
@@ -3862,6 +3909,7 @@
               try { peer.destroy(); } catch (e) {}
               peer = null;
               pState.connecting = false;
+              pState.connectStatus = '';
               pState.error = t('errConnect');
               renderPlayer();
             }
@@ -3880,7 +3928,10 @@
               renderPlayer();
               scheduleReconnect();
             } else {
+              try { if (peer) peer.destroy(); } catch (e) {}
+              peer = null;
               pState.connecting = false;
+              pState.connectStatus = '';
               pState.error = t('errConnect');
               renderPlayer();
             }
@@ -3979,7 +4030,7 @@
                   <div class="avatar-picker-grid">${avatarsHtml}</div>
                 </div>
                 <button id="join-submit-btn" class="btn-primary" type="button" ${pState.connecting ? 'disabled' : ''}>
-                  ${esc(pState.connecting ? t('joiningButton') : t('joinButton'))}
+                  ${esc(pState.connecting ? (pState.connectStatus || t('joiningButton')) : t('joinButton'))}
                 </button>
               </div>
             </div>`;
