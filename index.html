@@ -3391,11 +3391,14 @@
       let questionTimer = null;
       let revealToProgressTimer = null;
       let autoAdvanceTimer = null;
+      let autoCloseTimer = null;
+      let lastVipActionAt = 0;
 
       function clearTimers() {
         if (questionTimer) { clearInterval(questionTimer); questionTimer = null; }
         if (revealToProgressTimer) { clearTimeout(revealToProgressTimer); revealToProgressTimer = null; }
         if (autoAdvanceTimer) { clearInterval(autoAdvanceTimer); autoAdvanceTimer = null; }
+        if (autoCloseTimer) { clearTimeout(autoCloseTimer); autoCloseTimer = null; }
       }
 
       let vipGraceTimer = null;
@@ -3430,7 +3433,9 @@
         if (state.phase !== 'question') return;
         const active = state.players.filter(p => p.connected);
         if (active.length > 0 && active.every(p => p.answered)) {
-          setTimeout(() => {
+          if (autoCloseTimer) clearTimeout(autoCloseTimer);
+          autoCloseTimer = setTimeout(() => {
+            autoCloseTimer = null;
             if (state.phase === 'question') finishQuestion();
           }, 420);
         }
@@ -3885,6 +3890,9 @@
         }
 
         if (data.type === 'vip_action' && player.isVip) {
+          const now = Date.now();
+          if (now - lastVipActionAt < 500) return;
+          lastVipActionAt = now;
           if (data.action === 'start' && state.phase === 'lobby') {
             state.deck = buildDeck();
             for (const p of state.players) {
@@ -4667,7 +4675,7 @@
         } else if (g.phase === 'reveal') {
           primaryBtn = `<button class="vip-btn go" data-vip-act="next">${esc(t('vipShowProgress'))}</button>`;
         } else if (g.phase === 'progress') {
-          const isLast = g.currentIndex + 1 >= g.totalQuestions;
+          const isLast = Number(g.currentIndex) + 1 >= Number(g.totalQuestions);
           primaryBtn = `<button class="vip-btn go" data-vip-act="next">${esc(isLast ? t('vipShowResults') : t('vipNextQ'))}</button>`;
         } else if (g.phase === 'finale') {
           primaryBtn = `<button class="vip-btn go" data-vip-act="play_again">${esc(t('vipPlayAgain'))}</button>`;
@@ -4677,12 +4685,16 @@
           ? `<button class="vip-btn danger" id="vip-lobby-btn">${esc(pState.confirmLobbyExit ? t('vipToLobbyConfirm') : t('vipToLobby'))}</button>`
           : '';
 
+        const dockRight = g.phase === 'finale'
+          ? `${t('roomShort')} ${g.roomCode}`
+          : t('questionOf', { n: Number(g.currentIndex) + 1, total: Number(g.totalQuestions) });
+
         return `
           <div class="vip-dock">
             <div class="vip-dock-inner">
               <div class="vip-dock-label">
                 <span>${esc(t('vipDockTitle'))}</span>
-                <span>${esc(t('roomShort'))} ${esc(g.roomCode)}</span>
+                <span>${esc(dockRight)}</span>
               </div>
               <div class="vip-dock-btns">
                 ${primaryBtn}
