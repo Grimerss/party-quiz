@@ -1637,7 +1637,7 @@
         joiningButton: 'Підключаємося...',
         errBadCode: 'Введи 4-значний код кімнати з екрана ноутбука.',
         errBadName: 'Напиши своє ім’я (від 1 до 16 символів).',
-        errConnect: 'Не вдалося знайти кімнату. Перевір код та інтернет.',
+        errConnect: 'Не вдалося підключитися. Перевір код, підключись до того ж Wi-Fi, що й ноутбук, вимкни VPN і спробуй ще раз.',
         reconnecting: 'Зв’язок перервався — перепідключаємося до кімнати…',
         inLobbyWait: 'Ти в грі! Чекаємо, поки VIP запустить вікторину…',
         inLobbyVip: 'Ти — VIP-ведучий! Обери налаштування та натисни «Почати гру».',
@@ -2693,6 +2693,18 @@
      * 5. HELPERS & CONFETTI
      * ========================================================================= */
     const PEER_PREFIX = 'pquiz-room-v1-';
+    const PEER_OPTIONS = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ],
+        iceCandidatePoolSize: 4
+      }
+    };
     const LETTERS = ['A', 'B', 'C', 'D'];
 
     function esc(str) {
@@ -3214,7 +3226,7 @@
           return;
         }
         const peerId = PEER_PREFIX + state.roomCode;
-        peer = new Peer(peerId, { debug: 0 });
+        peer = new Peer(peerId, PEER_OPTIONS);
 
         peer.on('open', () => {
           state.peerStatus = 'ready';
@@ -3572,6 +3584,7 @@
       let conn = null;
       let reconnectTimer = null;
       let pingTimer = null;
+      let joinRetryTimer = null;
       let lastPlayerRenderKey = '';
 
       function getPlayerRenderKey() {
@@ -3649,6 +3662,7 @@
 
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
         if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
 
         if (typeof Peer === 'undefined') {
           pState.error = t('errConnect');
@@ -3657,15 +3671,29 @@
           return;
         }
 
+        const sendJoinPayload = () => {
+          sendToHost({
+            type: 'join',
+            playerId: pState.playerId,
+            name: pState.name.trim(),
+            avatarId: pState.avatarId
+          });
+        };
+
         const openConnection = () => {
           if (conn) {
             try { conn.close(); } catch (e) {}
           }
-          conn = peer.connect(PEER_PREFIX + cleanCode, { reliable: true });
+          conn = peer.connect(PEER_PREFIX + cleanCode, {
+            reliable: true,
+            serialization: 'json'
+          });
 
           const connectTimeout = setTimeout(() => {
-            if (!conn || !conn.open) {
+            if (!conn || !conn.open || !pState.joined) {
+              if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
               if (!pState.joined) {
+                try { if (conn) conn.close(); } catch (e) {}
                 pState.connecting = false;
                 pState.error = t('errConnect');
                 renderPlayer();
@@ -3673,19 +3701,20 @@
                 scheduleReconnect();
               }
             }
-          }, 6500);
+          }, 15000);
 
           conn.on('open', () => {
-            clearTimeout(connectTimeout);
-            pState.connecting = false;
-            pState.reconnecting = false;
-            pState.error = '';
-            sendToHost({
-              type: 'join',
-              playerId: pState.playerId,
-              name: pState.name.trim(),
-              avatarId: pState.avatarId
-            });
+            sendJoinPayload();
+            // Repeat join briefly until host confirms with state (prevents rare handshake race)
+            if (joinRetryTimer) clearInterval(joinRetryTimer);
+            joinRetryTimer = setInterval(() => {
+              if (pState.joined || !conn || !conn.open) {
+                clearInterval(joinRetryTimer);
+                joinRetryTimer = null;
+              } else {
+                sendJoinPayload();
+              }
+            }, 1500);
 
             pingTimer = setInterval(() => {
               sendToHost({ type: 'ping', playerId: pState.playerId });
@@ -3695,10 +3724,13 @@
           conn.on('data', (msg) => {
             if (!msg || typeof msg !== 'object') return;
             if (msg.type === 'state' && msg.state) {
+              clearTimeout(connectTimeout);
+              if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
               const prevPhase = pState.game ? pState.game.phase : null;
               pState.joined = true;
               pState.connecting = false;
               pState.reconnecting = false;
+              pState.error = '';
               pState.game = msg.state;
               if (prevPhase !== msg.state.phase) {
                 pState.confirmLobbyExit = false;
@@ -3718,6 +3750,7 @@
 
           conn.on('close', () => {
             clearTimeout(connectTimeout);
+            if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
             if (pState.joined) {
               pState.reconnecting = true;
               renderPlayer();
@@ -3727,6 +3760,7 @@
 
           conn.on('error', () => {
             clearTimeout(connectTimeout);
+            if (joinRetryTimer) { clearInterval(joinRetryTimer); joinRetryTimer = null; }
             if (pState.joined) {
               pState.reconnecting = true;
               renderPlayer();
@@ -3740,12 +3774,25 @@
         };
 
         if (!peer || peer.destroyed) {
-          peer = new Peer(undefined, { debug: 0 });
-          peer.on('open', openConnection);
+          peer = new Peer(undefined, PEER_OPTIONS);
+          const peerOpenTimeout = setTimeout(() => {
+            if (peer && !peer.open && !pState.joined) {
+              try { peer.destroy(); } catch (e) {}
+              peer = null;
+              pState.connecting = false;
+              pState.error = t('errConnect');
+              renderPlayer();
+            }
+          }, 10000);
+          peer.on('open', () => {
+            clearTimeout(peerOpenTimeout);
+            openConnection();
+          });
           peer.on('disconnected', () => {
             try { peer.reconnect(); } catch (e) {}
           });
           peer.on('error', () => {
+            clearTimeout(peerOpenTimeout);
             if (pState.joined) {
               pState.reconnecting = true;
               renderPlayer();
